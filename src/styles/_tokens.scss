@@ -1,0 +1,32 @@
+// Design tokens. Exposed as CSS custom properties so a future theme switch only touches :root.
+
+$breakpoint-md: 40rem;
+
+:root {
+  --color-bg: #0f1726;
+  --color-surface: #1c2638;
+  --color-surface-hover: #243048;
+  --color-border: #34405a;
+  --color-text: #f1f4f9;
+  --color-text-muted: #a9b3c6;
+  --color-accent: #e8b545;
+  --color-accent-contrast: #1a1405;
+  --color-chip-active: #262e3d;
+
+  --color-easy: #4ade80;
+  --color-medium: #fbbf24;
+  --color-hard: #f87171;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-pill: 999px;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --tap-target: 2.75rem; // 44px minimum touch target
+}
