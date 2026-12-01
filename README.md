@@ -9,6 +9,7 @@ Static site (Vite + TypeScript + SCSS) hosted for free on GitHub Pages.
 npm install
 npm run dev       # local dev server
 npm run validate  # check public/data/counters.json against the schema
+npm run portraits # fill missing avatar images from swgoh.gg (needs curl)
 npm run build     # type-check + production build into dist/
 ```
 
