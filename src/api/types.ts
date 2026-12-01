@@ -1,0 +1,38 @@
+// Domain model. Mirrors schema/counters.schema.json — keep both in sync.
+
+export type CounterType = 'squad' | 'fleet';
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+export interface Team {
+  leader: string;
+  /** Short display line under the leader, e.g. "Hutt Cartel". */
+  faction?: string;
+  /** Portrait URL: absolute https, or relative to the site (images/...). */
+  image?: string;
+  members?: string[];
+  /** Lowercase kebab-case search tags: factions, roles, acronyms (e.g. "jmk"). */
+  tags?: string[];
+}
+
+export interface OffenseTeam extends Team {
+  difficulty: Difficulty;
+  minGear?: string;
+  notes?: string;
+}
+
+export interface Counter {
+  id: string;
+  type: CounterType;
+  defense: Team;
+  offense: OffenseTeam[];
+}
+
+export interface CounterQuery {
+  /** Free text; every word must match a name or tag. */
+  text?: string;
+  type?: CounterType;
+  /** Defense must have all of these tags. */
+  tags?: string[];
+  /** Defense must have none of these tags. */
+  excludeTags?: string[];
+}
