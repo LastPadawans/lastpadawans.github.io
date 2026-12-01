@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "counters.schema.json",
+  "title": "LastPadawans TW counters",
+  "type": "object",
+  "required": ["updated", "counters"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "updated": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "counters": { "type": "array", "items": { "$ref": "#/$defs/counter" } }
+  },
+  "$defs": {
+    "tag": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "tags": { "type": "array", "items": { "$ref": "#/$defs/tag" }, "uniqueItems": true },
+    "team": {
+      "type": "object",
+      "required": ["leader"],
+      "properties": {
+        "leader": { "type": "string", "minLength": 1 },
+        "faction": { "type": "string", "minLength": 1 },
+        "image": { "type": "string", "pattern": "^(https://|images/)" },
+        "members": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "tags": { "$ref": "#/$defs/tags" }
+      }
+    },
+    "defense": {
+      "$ref": "#/$defs/team",
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "offense": {
+      "$ref": "#/$defs/team",
+      "type": "object",
+      "required": ["difficulty"],
+      "properties": {
+        "difficulty": { "enum": ["easy", "medium", "hard"] },
+        "minGear": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "unevaluatedProperties": false
+    },
+    "counter": {
+      "type": "object",
+      "required": ["id", "type", "defense", "offense"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/tag" },
+        "type": { "enum": ["squad", "fleet"] },
+        "defense": { "$ref": "#/$defs/defense" },
+        "offense": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/offense" } }
+      }
+    }
+  }
+}
