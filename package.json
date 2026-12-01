@@ -1,0 +1,23 @@
+{
+  "name": "lastpadawanscounters",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Star Wars: Galaxy of Heroes Territory Wars counters",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "validate": "node scripts/validate-data.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bdps34/LastPadawansCounters.git"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "sass": "^1.108.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}
