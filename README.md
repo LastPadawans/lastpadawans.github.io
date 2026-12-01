@@ -30,9 +30,18 @@ All data lives in [`public/data/counters.json`](public/data/counters.json), vali
     "members": ["General Hux", "..."],
     "tags": ["slkr", "galactic-legend", "first-order"]  // searchable; acronyms welcome
   },
+  "notes": "Matar o Hux primeiro.",  // optional: tips for attacking this defense
   "offense": [
-    { "leader": "...", "difficulty": "easy", "minGear": "R7", "notes": "..." }
-  ]
+    {
+      "leader": "...",
+      "condition": "sem Dark Rey",   // optional: which defense variant this is for
+      "difficulty": "easy",          // optional: "easy" | "medium" | "hard"
+      "untested": true,              // optional: shows a "Por testar" badge
+      "minGear": "R7",
+      "notes": "Hera com omicron."   // spell omicrons out, e.g. "com omicron"
+    }
+  ],
+  "avoid": ["Sith Trio (testado, falhou)"]  // optional: "Não usar" list
 }
 ```
 

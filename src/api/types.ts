@@ -15,7 +15,12 @@ export interface Team {
 }
 
 export interface OffenseTeam extends Team {
-  difficulty: Difficulty;
+  /** Only set when the guild has said how hard the fight is. */
+  difficulty?: Difficulty;
+  /** Which defense variant this counter is for, e.g. "sem CAT". */
+  condition?: string;
+  /** The guild hasn't confirmed this counter in TW yet. */
+  untested?: boolean;
   minGear?: string;
   notes?: string;
 }
@@ -24,7 +29,11 @@ export interface Counter {
   id: string;
   type: CounterType;
   defense: Team;
+  /** General tips for attacking this defense (kill order, datacrons to check). */
+  notes?: string;
   offense: OffenseTeam[];
+  /** Teams the guild says not to use against this defense, with the reason. */
+  avoid?: string[];
 }
 
 export interface CounterQuery {

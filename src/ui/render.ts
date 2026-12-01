@@ -21,8 +21,10 @@ export function renderCounter(counter: Counter): string {
         </summary>
         <div class="card__body">
           ${members(defense)}
+          ${counter.notes ? `<p class="card__notes">${escape(counter.notes)}</p>` : ''}
           <h3 class="card__section-title">Counters</h3>
           <ol class="offense-list">${counter.offense.map(renderOffense).join('')}</ol>
+          ${avoid(counter.avoid)}
         </div>
       </details>
     </li>`;
@@ -34,12 +36,21 @@ function renderOffense(team: OffenseTeam): string {
       <div class="offense__header">
         ${avatar(team, 'avatar--sm')}
         <span class="offense__leader">${escape(team.leader)}</span>
-        <span class="badge badge--${team.difficulty}">${DIFFICULTY_LABEL[team.difficulty]}</span>
+        ${team.untested ? '<span class="badge badge--untested">Por testar</span>' : ''}
+        ${team.difficulty ? `<span class="badge badge--${team.difficulty}">${DIFFICULTY_LABEL[team.difficulty]}</span>` : ''}
       </div>
+      ${team.condition ? `<p class="offense__meta">Quando: ${escape(team.condition)}</p>` : ''}
       ${members(team)}
       ${team.minGear ? `<p class="offense__meta">Gear mínimo: ${escape(team.minGear)}</p>` : ''}
       ${team.notes ? `<p class="offense__notes">${escape(team.notes)}</p>` : ''}
     </li>`;
+}
+
+function avoid(teams: string[] = []): string {
+  if (!teams.length) return '';
+  return `
+    <h3 class="card__section-title card__section-title--avoid">Não usar</h3>
+    <ul class="avoid-list">${teams.map((team) => `<li>${escape(team)}</li>`).join('')}</ul>`;
 }
 
 function members(team: Team): string {
