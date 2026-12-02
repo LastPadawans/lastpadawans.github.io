@@ -48,6 +48,8 @@ user's go-ahead.
 - `src/ui/render.ts` — HTML string rendering of counter cards (+ last edit and "Editar" for officers).
 - `src/ui/editor.ts` — officer editor dialog (DOM); `src/ui/counter-form.ts` — pure form ⇄ Counter
   conversion (official names, slug ids, validation messages), unit-tested.
+- `src/ui/combobox.ts` — unit-name combobox for leader fields (typing filters; ▾ always shows the
+  full list with portraits). Replaces `<datalist>`, which can only show matches of the typed text.
 - `src/ui/html.ts` — `escape` for every value put into HTML.
 - `src/ui/loading.ts` — loading state: igniting lightsaber + random Star Wars quote (start-up,
   Discord redirect, first counters load).

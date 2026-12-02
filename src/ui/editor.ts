@@ -9,6 +9,7 @@ import {
   type CounterInput,
   type OffenseInput,
 } from './counter-form';
+import { bindComboboxes, comboboxField, setComboboxKind, type UnitKind } from './combobox';
 import { escape } from './html';
 
 export interface EditorOptions {
@@ -29,7 +30,8 @@ const FAILURE_MESSAGE: Record<CounterWriteFailure, string> = {
   forbidden: 'Não tens permissão para editar: é preciso o role Officer ou Lider. Se o teu role mudou, sai e volta a entrar.',
 };
 
-const LIST_ID: Record<CounterType, string> = { squad: 'units-character', fleet: 'units-ship' };
+/** Squads pick leaders from characters, fleets from ships. */
+const UNIT_KIND: Record<CounterType, UnitKind> = { squad: 'character', fleet: 'ship' };
 
 let dialog: HTMLDialogElement | undefined;
 
@@ -39,7 +41,6 @@ export function openEditor({ entry, units, existingIds, api, onChange }: EditorO
   const original = entry?.counter;
 
   editor.innerHTML = `
-    ${datalists(units)}
     <form class="editor__form" novalidate>
       <header class="editor__header">
         <h2 class="editor__title">${original ? `Editar ${escape(original.defense.leader)}` : 'Nova equipa inimiga'}</h2>
@@ -70,9 +71,12 @@ export function openEditor({ entry, units, existingIds, api, onChange }: EditorO
     if (!dirty || confirm('Descartar as alterações?')) editor.close();
   };
 
+  bindComboboxes(form, units);
   form.addEventListener('input', () => (dirty = true));
   form.addEventListener('change', (event) => {
-    if ((event.target as HTMLElement).matches('[name="type"]')) updateLeaderLists(form);
+    dirty = true;
+    const target = event.target as HTMLSelectElement;
+    if (target.matches('[name="type"]')) setComboboxKind(form, UNIT_KIND[target.value as CounterType]);
   });
 
   form.addEventListener('click', async (event) => {
@@ -150,7 +154,7 @@ function fields(input: CounterInput): string {
           <option value="fleet"${input.type === 'fleet' ? ' selected' : ''}>Frota</option>
         </select>
       </label>
-      ${text('leader', 'Líder', input.leader, { list: LIST_ID[input.type], required: true })}
+      ${comboboxField('leader', 'Líder', input.leader, UNIT_KIND[input.type])}
       ${text('faction', 'Fação ou subtítulo', input.faction, { placeholder: 'ex.: Galactic Legend' })}
       ${area('members', 'Membros (um por linha)', input.members, 3)}
       ${text('tags', 'Siglas e tags de pesquisa (separadas por vírgulas)', input.tags, { placeholder: 'ex.: slkr, first-order' })}
@@ -183,7 +187,7 @@ function offenseItem(team: OffenseInput, index: number, count: number, type: Cou
         <button type="button" class="icon-button" data-action="down" aria-label="Descer counter ${index + 1}"${index === count - 1 ? ' disabled' : ''}>↓</button>
         <button type="button" class="icon-button icon-button--danger" data-action="remove" aria-label="Remover counter ${index + 1}">✕</button>
       </div>
-      ${text('o-leader', 'Líder', team.leader, { list: LIST_ID[type], required: true })}
+      ${comboboxField('o-leader', 'Líder', team.leader, UNIT_KIND[type])}
       ${area('o-members', 'Membros (um por linha)', team.members, 2)}
       ${text('o-condition', 'Quando (variante da defesa)', team.condition, { placeholder: 'ex.: sem CAT' })}
       <div class="editor__grid">
@@ -200,13 +204,12 @@ function offenseItem(team: OffenseInput, index: number, count: number, type: Cou
     </li>`;
 }
 
-function text(name: string, label: string, value: string, opts: { list?: string; placeholder?: string; required?: boolean } = {}): string {
+function text(name: string, label: string, value: string, opts: { placeholder?: string } = {}): string {
   return `
     <label class="field">
       <span class="field__label">${label}</span>
       <input class="input" name="${name}" value="${escape(value)}" autocomplete="off"
-        ${opts.list ? `list="${opts.list}"` : ''} ${opts.placeholder ? `placeholder="${escape(opts.placeholder)}"` : ''}
-        ${opts.required ? 'required' : ''} />
+        ${opts.placeholder ? `placeholder="${escape(opts.placeholder)}"` : ''} />
     </label>`;
 }
 
@@ -224,15 +227,6 @@ function check(name: string, label: string, checked: boolean): string {
       <input type="checkbox" name="${name}"${checked ? ' checked' : ''} />
       <span>${label}</span>
     </label>`;
-}
-
-function datalists(units: Unit[]): string {
-  const list = (kind: Unit['kind']) =>
-    `<datalist id="${LIST_ID[kind === 'ship' ? 'fleet' : 'squad']}">${units
-      .filter((u) => u.kind === kind)
-      .map((u) => `<option value="${escape(u.name)}"></option>`)
-      .join('')}</datalist>`;
-  return list('character') + list('ship');
 }
 
 // ───────────── Reading the form ─────────────
@@ -260,10 +254,4 @@ function readInput(form: HTMLFormElement): CounterInput {
     })),
     avoid: value(form, 'avoid'),
   };
-}
-
-/** Squads pick leaders from characters, fleets from ships. */
-function updateLeaderLists(form: HTMLFormElement): void {
-  const list = LIST_ID[(form.querySelector<HTMLSelectElement>('[name="type"]')!.value as CounterType)];
-  form.querySelectorAll('[name="leader"], [name="o-leader"]').forEach((input) => input.setAttribute('list', list));
 }
