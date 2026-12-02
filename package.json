@@ -8,16 +8,14 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "validate": "node scripts/validate-data.js",
-    "portraits": "node scripts/sync-portraits.js",
-    "test": "node --test supabase/functions/check-membership/roles.test.ts"
+    "test": "node --test supabase/functions/check-membership/roles.test.ts",
+    "backup": "node scripts/backup-counters.js"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bdps34/LastPadawansCounters.git"
   },
   "devDependencies": {
-    "ajv": "^8.20.0",
     "sass": "^1.108.2",
     "supabase": "^3.5.0",
     "typescript": "^7.0.2",

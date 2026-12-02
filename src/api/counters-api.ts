@@ -1,10 +1,10 @@
+import { supabase } from './supabase';
 import { normalize } from './text';
 import type { Counter, CounterQuery } from './types';
 
 /**
- * Facade over the counters data source. The UI only talks to this interface,
- * so the static JSON can later be swapped for a real backend (where filtering
- * would move server-side) without touching the UI.
+ * Facade over the counters data source. The UI only talks to this interface, so the data source
+ * can change (e.g. filtering moving server-side) without touching the UI.
  */
 export interface CountersApi {
   searchCounters(query: CounterQuery): Promise<Counter[]>;
@@ -12,16 +12,17 @@ export interface CountersApi {
   getLastUpdated(): Promise<string>;
 }
 
-interface CountersFile {
-  updated: string;
+interface Snapshot {
   counters: Counter[];
+  updated: string;
 }
 
-/** Reads the static JSON once and filters in memory. */
-class JsonCountersApi implements CountersApi {
-  private file?: Promise<CountersFile>;
-
-  constructor(private readonly url: string) {}
+/**
+ * Reads every counter from the `counters` table once and filters in memory (~60 rows). Row Level
+ * Security only returns rows to confirmed guild members, so call this after sign-in.
+ */
+class SupabaseCountersApi implements CountersApi {
+  private snapshot?: Promise<Snapshot>;
 
   async searchCounters(query: CounterQuery): Promise<Counter[]> {
     const { counters } = await this.load();
@@ -32,15 +33,24 @@ class JsonCountersApi implements CountersApi {
     return (await this.load()).updated;
   }
 
-  private load(): Promise<CountersFile> {
-    this.file ??= fetch(this.url).then((res) => {
-      if (!res.ok) throw new Error(`Failed to load counters (${res.status})`);
-      return res.json() as Promise<CountersFile>;
-    });
+  private load(): Promise<Snapshot> {
+    this.snapshot ??= fetchSnapshot();
     // Allow a retry after a failed load (e.g. flaky mobile connection).
-    this.file.catch(() => (this.file = undefined));
-    return this.file;
+    this.snapshot.catch(() => (this.snapshot = undefined));
+    return this.snapshot;
   }
+}
+
+async function fetchSnapshot(): Promise<Snapshot> {
+  const { data, error } = await supabase.from('counters').select('data, updated_at');
+  if (error) throw error;
+  const rows = data as { data: Counter; updated_at: string }[];
+  return {
+    counters: rows
+      .map((row) => row.data)
+      .sort((a, b) => a.defense.leader.localeCompare(b.defense.leader)),
+    updated: rows.reduce((latest, row) => (row.updated_at > latest ? row.updated_at : latest), '').slice(0, 10),
+  };
 }
 
 function matches(counter: Counter, query: CounterQuery): boolean {
@@ -59,4 +69,4 @@ function matches(counter: Counter, query: CounterQuery): boolean {
   return words.every((word) => haystack.includes(word));
 }
 
-export const countersApi: CountersApi = new JsonCountersApi(`${import.meta.env.BASE_URL}data/counters.json`);
+export const countersApi: CountersApi = new SupabaseCountersApi();

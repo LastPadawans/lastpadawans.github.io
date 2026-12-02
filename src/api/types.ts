@@ -1,4 +1,5 @@
-// Domain model. Mirrors schema/counters.schema.json — keep both in sync.
+// Domain model. `Counter` mirrors the JSON Schema in public.counter_schema()
+// (supabase/migrations/*_counters.sql) — keep both in sync.
 
 export type CounterType = 'squad' | 'fleet';
 export type Difficulty = 'easy' | 'medium' | 'hard';

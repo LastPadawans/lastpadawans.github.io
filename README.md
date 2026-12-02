@@ -1,33 +1,37 @@
 # LastPadawansCounters
 
 Mobile-first Territory Wars counters for the LastPadawans guild (Star Wars: Galaxy of Heroes).
-Static site (Vite + TypeScript + SCSS) on GitHub Pages, with a Supabase backend for Discord login.
+Static site (Vite + TypeScript + SCSS) on GitHub Pages, with a Supabase backend: Discord login, and
+the counters stored in a database that only guild members can read.
 
 ## Development
 
 ```bash
 npm install
 npm run dev       # local dev server
-npm run validate  # check public/data/counters.json against the schema
-npm run portraits # fill missing avatar images from swgoh.gg (needs curl)
 npm run test      # unit tests (Discord role mapping)
+npm run backup    # save all counters to backups/ (git-ignored; needs the linked Supabase CLI)
 npm run build     # type-check + production build into dist/
 ```
 
 ## Editing counters
 
-All data lives in [`public/data/counters.json`](public/data/counters.json), validated by
-[`schema/counters.schema.json`](schema/counters.schema.json). Editors with JSON Schema support
-(VS Code) autocomplete and flag mistakes; CI blocks deploys of invalid data.
+Counters live in the `counters` table on Supabase: one row per enemy team, with the whole counter
+in the `data` column (JSON). Until the officer editing screen exists, edit rows in the Supabase
+dashboard (**Table Editor → counters**). **Run `npm run backup` first**: the free plan has no
+automatic backups.
+
+The database validates every row against a JSON Schema (`public.counter_schema()` in
+[`supabase/migrations`](supabase/migrations)) and refuses malformed edits. A row's `data`:
 
 ```jsonc
 {
-  "id": "slkr",                      // unique, lowercase-kebab
+  "id": "slkr",                      // unique, lowercase-kebab; must equal the row's id column
   "type": "squad",                   // "squad" | "fleet"
   "defense": {
     "leader": "Supreme Leader Kylo Ren",
     "faction": "First Order",        // shown under the name
-    "image": "images/slkr.png",      // optional: https://… or a file in public/images/
+    "image": "https://…",            // optional: portrait URL
     "members": ["General Hux", "..."],
     "tags": ["slkr", "galactic-legend", "first-order"]  // searchable; acronyms welcome
   },
@@ -46,7 +50,8 @@ All data lives in [`public/data/counters.json`](public/data/counters.json), vali
 }
 ```
 
-The `galactic-legend` tag on the defense drives the **Galactic Legends / Outras** filter tabs.
+Use the official in-game English names (as on swgoh.gg). The `galactic-legend` tag on the defense
+drives the **Galactic Legends / Outras** filter tabs. Teams are listed alphabetically by leader.
 
 ## Members and login
 
@@ -66,21 +71,21 @@ Members sign in with Discord. Access depends on their role on the guild's Discor
 Deploying backend changes (after `npx supabase login` and `npx supabase link --project-ref bawvvsgdglhwfkjvnwup`):
 
 ```bash
-npx supabase db push                               # apply new migrations
+npx supabase db push --remote                      # apply new migrations
 npx supabase functions deploy check-membership     # deploy the Edge Function
 ```
 
-**Still to do:** `counters.json` is a public file, so the counters themselves aren't protected yet.
-They move into the database (readable only by members) in the next phase.
+Row Level Security lets only members confirmed by Discord in the last 24 hours read `counters`
+(`public.is_member()`); anonymous visitors get nothing.
 
 ## Architecture
 
 The UI only talks to two facades: `CountersApi` in [`src/api/counters-api.ts`](src/api/counters-api.ts)
-(static JSON for now) and `AuthApi` in [`src/api/auth-api.ts`](src/api/auth-api.ts) (Supabase + Discord).
+(Supabase `counters` table, filtered in memory) and `AuthApi` in [`src/api/auth-api.ts`](src/api/auth-api.ts) (Supabase + Discord).
 To change where data or login comes from, implement the same interface and swap the exported
 `countersApi` / `authApi`.
 
 ## Deploy
 
-Every push to `main` validates, builds and deploys via `.github/workflows/deploy.yml`.
+Every push to `main` runs the tests, builds and deploys via `.github/workflows/deploy.yml`.
 One-time setup: repo **Settings → Pages → Source: GitHub Actions**.

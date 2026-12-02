@@ -6,9 +6,10 @@ Counter list for **The Last Padawans**, a guild in *Star Wars: Galaxy of Heroes*
 **Territory Wars (TW)** game mode. Members look up an enemy defense team (squad or fleet) and see
 which offense teams beat it, with difficulty, minimum gear and notes.
 
-**Current stage: prototype.** Data is a single static JSON file edited by hand and deployed to
-GitHub Pages. **Planned:** a backend + database so guild officers can update counters themselves
-without editing JSON. Keep today's code simple, but don't make choices that block that move.
+**Current stage:** static site on GitHub Pages + Supabase backend. Members sign in with Discord;
+counters live in a database table readable only by members. **Next:** officers edit counters in the
+site (write policies, change history, a units table for official names/portraits). Until then,
+counters are edited in the Supabase dashboard.
 
 ## Stack & commands
 
@@ -18,25 +19,27 @@ Postgres, Edge Functions), managed with the Supabase CLI from `supabase/` (`npx 
 
 ```bash
 npm run dev       # local dev server
-npm run validate  # validate public/data/counters.json against the schema
-npm run portraits # fill missing team images from the swgoh.gg API, matched by leader name
 npm run test      # node:test unit tests (Discord role mapping)
-npx supabase db push                            # apply supabase/migrations to the project
+npm run backup    # save all counters to backups/ (git-ignored)
+npx supabase db push --remote                   # apply supabase/migrations to the project
 npx supabase functions deploy check-membership  # deploy the Edge Function
 npm run build     # tsc --noEmit + vite build into dist/
 ```
 
-CI (`.github/workflows/deploy.yml`) runs validate + build on every PR and push; pushes to `main` deploy.
+CI (`.github/workflows/deploy.yml`) runs tests + build on every PR and push; pushes to `main` deploy.
+Remote CLI commands that change the hosted project need `--yes` (agent mode), and only with the
+user's go-ahead.
 
 ## Layout
 
-- `public/data/counters.json` — all counter data (the "database" for now).
-- `schema/counters.schema.json` — JSON Schema for that file; `scripts/validate-data.js` also checks unique ids.
-- `src/api/types.ts` — domain model. **Must stay in sync with the schema.**
-- `src/api/counters-api.ts` — `CountersApi` facade; `JsonCountersApi` fetches the JSON once and filters in memory.
+- `src/api/types.ts` — domain model. **`Counter` must stay in sync with `public.counter_schema()`.**
+- `src/api/counters-api.ts` — `CountersApi` facade; `SupabaseCountersApi` reads the `counters` table
+  once and filters in memory (sorted by defense leader).
 - `src/api/auth-api.ts` — `AuthApi` facade (signIn, restoreSession, signOut); `SupabaseAuthApi` uses Discord login.
 - `src/api/supabase.ts` — the Supabase client (URL and publishable key are public by design).
-- `supabase/migrations/` — database schema (`memberships` table with RLS).
+- `supabase/migrations/` — database schema: `memberships`, `counters` (row = one counter in `data`
+  jsonb, validated by `public.counter_schema()` via pg_jsonschema), `is_member()`, RLS and grants.
+- `scripts/backup-counters.js` — dumps the `counters` table to `backups/` (git-ignored).
 - `supabase/functions/check-membership/` — Edge Function (Deno): asks Discord, via a read-only bot, for
   the user's roles on the guild server and upserts `memberships`. Guild/role IDs in `roles.ts`.
 - `src/main.ts` — login gate, then search box + filter tabs (All / Galactic Legends / Others / Fleets), expressed as `CounterQuery`s.
@@ -45,7 +48,7 @@ CI (`.github/workflows/deploy.yml`) runs validate + build on every PR and push; 
 
 ## Conventions
 
-- **UI only talks to `CountersApi` and `AuthApi`.** Never fetch the JSON files or check credentials
+- **UI only talks to `CountersApi` and `AuthApi`.** Never query Supabase tables or check access
   elsewhere. The future backend is a new implementation of the same interfaces, swapped in at the
   `countersApi` / `authApi` exports.
 - **Access comes from Discord roles**, checked server-side on every visit: Lider → leader,
@@ -55,15 +58,17 @@ CI (`.github/workflows/deploy.yml`) runs validate + build on every PR and push; 
 - **Every new table needs explicit GRANTs** in its migration (the hosted project does not auto-grant
   to `anon`/`authenticated`/`service_role`), plus RLS. Never edit an applied migration; add a new one.
 - **Secrets never enter the repo or the site**: the Discord client secret and `DISCORD_BOT_TOKEN`
-  live only in Supabase. `counters.json` is still public until counters move to the database.
-- **Data model changes touch three places:** `schema/counters.schema.json`, `src/api/types.ts`, and the
-  data file. Run `npm run validate` and `npm run build`.
+  live only in Supabase.
+- **Guild data never goes in the repo** (it's public, and old data was purged from history):
+  no counter data in migrations or files; import/restore with one-off SQL outside the repo.
+- **Data model changes:** a new migration replacing `public.counter_schema()` (check existing rows
+  first), plus `src/api/types.ts`. Run `npm test` and `npm run build`.
 - Counter `id`s are unique lowercase kebab-case. Tags are lowercase kebab-case and searchable
   (character acronyms like `slkr`, `jml` are encouraged).
 - The `galactic-legend` tag on a defense drives the GL / Others filter tabs.
 - **Escape all data in rendered HTML** with the `escape` helper in `render.ts`; the content will
   eventually come from officer input via the backend.
 - User-facing text is **European Portuguese (pt-PT)**; code, comments and docs are in English.
-- Character and faction names use the official in-game English names (exactly as on swgoh.gg):
-  `npm run portraits` matches leader names to swgoh.gg units and fills `image` with their CDN URL.
-  It shells out to curl because swgoh.gg's Cloudflare blocks Node's `fetch`. Not run in CI.
+- Character and faction names use the official in-game English names (exactly as on swgoh.gg);
+  portraits are swgoh.gg CDN URLs (`https://game-assets.swgoh.gg/…`). swgoh.gg's Cloudflare blocks
+  Node's `fetch` — use curl for its API.
