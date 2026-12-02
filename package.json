@@ -8,8 +8,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --test supabase/functions/check-membership/roles.test.ts",
-    "backup": "node scripts/backup-counters.js"
+    "test": "node --test \"src/**/*.test.ts\" \"supabase/functions/**/*.test.ts\"",
+    "backup": "node scripts/backup-counters.js",
+    "units": "node scripts/sync-units.js"
   },
   "repository": {
     "type": "git",

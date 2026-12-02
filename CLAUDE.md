@@ -7,9 +7,8 @@ Counter list for **The Last Padawans**, a guild in *Star Wars: Galaxy of Heroes*
 which offense teams beat it, with difficulty, minimum gear and notes.
 
 **Current stage:** static site on GitHub Pages + Supabase backend. Members sign in with Discord;
-counters live in a database table readable only by members. **Next:** officers edit counters in the
-site (write policies, change history, a units table for official names/portraits). Until then,
-counters are edited in the Supabase dashboard.
+counters live in a database table readable only by members. Leaders and officers edit counters in the site
+(write RLS, server-side edit stamps, `counters_history`, `units` table for official names/portraits).
 
 ## Stack & commands
 
@@ -19,7 +18,8 @@ Postgres, Edge Functions), managed with the Supabase CLI from `supabase/` (`npx 
 
 ```bash
 npm run dev       # local dev server
-npm run test      # node:test unit tests (Discord role mapping)
+npm run test      # node:test unit tests (src/**/*.test.ts and the Edge Function)
+npm run units     # upsert swgoh.gg units into the units table (writes to the hosted project)
 npm run backup    # save all counters to backups/ (git-ignored)
 npx supabase db push --remote                   # apply supabase/migrations to the project
 npx supabase functions deploy check-membership  # deploy the Edge Function
@@ -38,12 +38,17 @@ user's go-ahead.
 - `src/api/auth-api.ts` — `AuthApi` facade (signIn, restoreSession, signOut); `SupabaseAuthApi` uses Discord login.
 - `src/api/supabase.ts` — the Supabase client (URL and publishable key are public by design).
 - `supabase/migrations/` — database schema: `memberships`, `counters` (row = one counter in `data`
-  jsonb, validated by `public.counter_schema()` via pg_jsonschema), `is_member()`, RLS and grants.
+  jsonb, validated by `public.counter_schema()` via pg_jsonschema), `counters_history` (trigger),
+  `units`, `is_member()` / `is_officer()`, RLS and grants.
+- `scripts/sync-units.js` — refreshes `units` from the swgoh.gg API.
 - `scripts/backup-counters.js` — dumps the `counters` table to `backups/` (git-ignored).
 - `supabase/functions/check-membership/` — Edge Function (Deno): asks Discord, via a read-only bot, for
   the user's roles on the guild server and upserts `memberships`. Guild/role IDs in `roles.ts`.
 - `src/main.ts` — login gate, then search box + filter tabs (All / Galactic Legends / Others / Fleets), expressed as `CounterQuery`s.
-- `src/ui/render.ts` — HTML string rendering of counter cards.
+- `src/ui/render.ts` — HTML string rendering of counter cards (+ last edit and "Editar" for officers).
+- `src/ui/editor.ts` — officer editor dialog (DOM); `src/ui/counter-form.ts` — pure form ⇄ Counter
+  conversion (official names, slug ids, validation messages), unit-tested.
+- `src/ui/html.ts` — `escape` for every value put into HTML.
 - `src/styles/` — SCSS tokens, base and components. Mobile-first.
 
 ## Conventions
@@ -66,9 +71,12 @@ user's go-ahead.
 - Counter `id`s are unique lowercase kebab-case. Tags are lowercase kebab-case and searchable
   (character acronyms like `slkr`, `jml` are encouraged).
 - The `galactic-legend` tag on a defense drives the GL / Others filter tabs.
-- **Escape all data in rendered HTML** with the `escape` helper in `render.ts`; the content will
-  eventually come from officer input via the backend.
+- **Escape all data in rendered HTML** with `escape` from `src/ui/html.ts`: content is officer input.
+- **Saves are optimistic-concurrency writes**: `saveCounter`/`deleteCounter` match on `updated_at`
+  (the version the editor loaded); zero rows means someone else changed it — never retry blindly.
+- Tests import with explicit `.ts` extensions so `node --test` runs them without a build.
 - User-facing text is **European Portuguese (pt-PT)**; code, comments and docs are in English.
-- Character and faction names use the official in-game English names (exactly as on swgoh.gg);
-  portraits are swgoh.gg CDN URLs (`https://game-assets.swgoh.gg/…`). swgoh.gg's Cloudflare blocks
+- Character and faction names use the official in-game English names (exactly as on swgoh.gg).
+  **Portraits are never stored in counters**: `render.ts` looks each leader up in `units` by
+  normalized name (swgoh.gg CDN URLs); the editor rewrites names to the official spelling. swgoh.gg's Cloudflare blocks
   Node's `fetch` — use curl for its API.

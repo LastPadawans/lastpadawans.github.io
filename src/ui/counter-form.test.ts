@@ -1,0 +1,94 @@
+// Run with `npm test`.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Counter, Unit } from '../api/types.ts';
+import { buildCounter, emptyInput, GL_TAG, slug, toInput } from './counter-form.ts';
+
+const UNITS: Unit[] = [
+  { name: 'Supreme Leader Kylo Ren', kind: 'character', image: 'https://img/slkr.png' },
+  { name: 'Jedi Master Kenobi', kind: 'character', image: 'https://img/jmk.png' },
+  { name: 'Padmé Amidala', kind: 'character', image: 'https://img/padme.png' },
+];
+
+const SLKR: Counter = {
+  id: 'slkr',
+  type: 'squad',
+  defense: {
+    leader: 'Supreme Leader Kylo Ren',
+    faction: 'Galactic Legend',
+    members: ['General Hux', 'Kylo Ren (Unmasked)'],
+    tags: ['slkr', GL_TAG],
+  },
+  notes: 'Matar o Hux primeiro.',
+  offense: [
+    { leader: 'Jedi Master Kenobi', difficulty: 'hard', condition: 'sem Dark Rey', notes: 'Arriscado.' },
+    { leader: 'Some Homebrew Team', untested: true, minGear: 'R7' },
+  ],
+  avoid: ['Sith Trio (testado, falhou)'],
+};
+
+test('an unchanged counter survives the form round trip', () => {
+  const result = buildCounter(toInput(SLKR), { original: SLKR, units: UNITS, existingIds: ['slkr'] });
+  assert.deepEqual(result, { counter: SLKR });
+});
+
+test('a new team gets a slug id and the official names', () => {
+  const input = { ...emptyInput(), leader: 'padme amidala', tags: 'Galactic Republic, padme' };
+  input.offense[0].leader = 'jedi master kenobi';
+  const result = buildCounter(input, { units: UNITS, existingIds: ['slkr'] });
+  assert.deepEqual(result, {
+    counter: {
+      id: 'padme-amidala',
+      type: 'squad',
+      defense: { leader: 'Padmé Amidala', tags: ['galactic-republic', 'padme'] },
+      offense: [{ leader: 'Jedi Master Kenobi' }],
+    },
+  });
+});
+
+test('refuses a new team whose id already exists', () => {
+  const input = { ...emptyInput(), leader: 'SLKR' };
+  input.offense[0].leader = 'Jedi Master Kenobi';
+  const result = buildCounter({ ...input, leader: 'Supreme Leader Kylo Ren' }, { units: UNITS, existingIds: ['supreme-leader-kylo-ren'] });
+  assert.ok('error' in result && result.error.includes('supreme-leader-kylo-ren'));
+});
+
+test('the GL checkbox controls the galactic-legend tag', () => {
+  const input = { ...toInput(SLKR), galacticLegend: false };
+  const result = buildCounter(input, { original: SLKR, units: UNITS, existingIds: [] });
+  assert.ok('counter' in result);
+  assert.deepEqual(result.counter.defense.tags, ['slkr']);
+});
+
+test('ignores blank counter rows but requires a leader on filled ones', () => {
+  const input = toInput(SLKR);
+  input.offense.push({ ...input.offense[1], leader: '', minGear: '', untested: false, notes: '' });
+  assert.ok('counter' in buildCounter(input, { original: SLKR, units: UNITS, existingIds: [] }));
+
+  input.offense.push({ ...input.offense[1], leader: '  ', notes: 'sem líder' });
+  assert.deepEqual(buildCounter(input, { original: SLKR, units: UNITS, existingIds: [] }), {
+    error: 'Cada counter precisa de um líder.',
+  });
+});
+
+test('requires a defense leader and at least one counter', () => {
+  assert.deepEqual(buildCounter(emptyInput(), { units: UNITS, existingIds: [] }), {
+    error: 'Indica o líder da equipa inimiga.',
+  });
+  assert.deepEqual(buildCounter({ ...emptyInput(), leader: 'X' }, { units: UNITS, existingIds: [] }), {
+    error: 'Adiciona pelo menos um counter.',
+  });
+});
+
+test('keeps names that are not known units as typed', () => {
+  const input = toInput(SLKR);
+  input.offense[1].leader = '  Another Homebrew Team ';
+  const result = buildCounter(input, { original: SLKR, units: UNITS, existingIds: [] });
+  assert.ok('counter' in result);
+  assert.equal(result.counter.offense[1].leader, 'Another Homebrew Team');
+});
+
+test('slug', () => {
+  assert.equal(slug("Bo-Katan (Mand'alor)"), 'bo-katan-mand-alor');
+  assert.equal(slug('  Padmé Amidala '), 'padme-amidala');
+});

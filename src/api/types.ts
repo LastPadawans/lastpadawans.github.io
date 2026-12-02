@@ -8,8 +8,6 @@ export interface Team {
   leader: string;
   /** Short display line under the leader, e.g. "Hutt Cartel". */
   faction?: string;
-  /** Portrait URL: absolute https, or relative to the site (images/...). */
-  image?: string;
   members?: string[];
   /** Lowercase kebab-case search tags: factions, roles, acronyms (e.g. "jmk"). */
   tags?: string[];
@@ -54,4 +52,19 @@ export interface Member {
   id: string;
   name: string;
   role: MemberRole;
+}
+
+/** An official character or ship name with its portrait, from swgoh.gg. */
+export interface Unit {
+  name: string;
+  kind: 'character' | 'ship';
+  image: string;
+}
+
+/** A counter as stored, with who last changed it. `updatedAt` is also its version for saving. */
+export interface StoredCounter {
+  counter: Counter;
+  updatedAt: string;
+  /** Display name of the last editor; null for rows imported before editing existed. */
+  updatedBy: string | null;
 }

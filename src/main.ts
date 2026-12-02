@@ -1,7 +1,9 @@
 import './styles/main.scss';
 import { authApi, type AccessDeniedReason, type SessionState } from './api/auth-api';
 import { countersApi } from './api/counters-api';
-import type { CounterQuery, Member } from './api/types';
+import { normalize } from './api/text';
+import type { CounterQuery, Member, StoredCounter } from './api/types';
+import { openEditor } from './ui/editor';
 import { renderCounter } from './ui/render';
 
 const GL_TAG = 'galactic-legend';
@@ -28,9 +30,30 @@ const filterButtons = document.querySelectorAll<HTMLButtonElement>('[data-filter
 const status = $('#status');
 const results = $<HTMLUListElement>('#results');
 const footer = $('#footer');
+const newCounterButton = $<HTMLButtonElement>('#new-counter');
 
 let activeFilter = 'all';
 let latestRequest = 0;
+/** Leaders and officers see edit controls; the database enforces the same rule. */
+let canEdit = false;
+/** The entries currently listed, by id, so "Editar" can find the one clicked. */
+let listed = new Map<string, StoredCounter>();
+/** Portrait lookup by leader name, from the units table; loaded once, initials until then. */
+let portraits: Promise<(name: string) => string | undefined> | undefined;
+
+function loadPortraits(): Promise<(name: string) => string | undefined> {
+  portraits ??= countersApi.getUnits().then(
+    (units) => {
+      const byName = new Map(units.map((unit) => [normalize(unit.name), unit.image]));
+      return (name: string) => byName.get(normalize(name));
+    },
+    () => {
+      portraits = undefined; // try again on the next refresh
+      return () => undefined;
+    },
+  );
+  return portraits;
+}
 
 // ───────────── Login ─────────────
 
@@ -41,6 +64,7 @@ const DENIED_MESSAGE: Record<AccessDeniedReason, string> = {
 };
 
 function showLogin(message = '', canSwitchAccount = false): void {
+  canEdit = false;
   appView.hidden = true;
   session.hidden = true;
   results.innerHTML = '';
@@ -55,6 +79,8 @@ function showApp(member: Member): void {
   loginView.hidden = true;
   sessionName.textContent = member.name;
   session.hidden = false;
+  canEdit = member.role === 'leader' || member.role === 'officer';
+  newCounterButton.hidden = !canEdit;
   appView.hidden = false;
   refresh();
   countersApi
@@ -99,9 +125,13 @@ switchAccount.addEventListener('click', signOut);
 async function refresh(): Promise<void> {
   const request = ++latestRequest;
   try {
-    const counters = await countersApi.searchCounters({ ...FILTERS[activeFilter], text: search.value });
+    const [counters, portraitOf] = await Promise.all([
+      countersApi.searchCounters({ ...FILTERS[activeFilter], text: search.value }),
+      loadPortraits(),
+    ]);
     if (request !== latestRequest) return; // a newer search already ran
-    results.innerHTML = counters.map(renderCounter).join('');
+    listed = new Map(counters.map((entry) => [entry.counter.id, entry]));
+    results.innerHTML = counters.map((entry) => renderCounter(entry, { canEdit, portraitOf })).join('');
     status.textContent =
       counters.length === 1 ? '1 equipa encontrada' : `${counters.length} equipas encontradas`;
   } catch {
@@ -112,6 +142,32 @@ async function refresh(): Promise<void> {
 }
 
 search.addEventListener('input', refresh);
+
+// ───────────── Editing (officers) ─────────────
+
+async function edit(entry?: StoredCounter): Promise<void> {
+  try {
+    const [units, all] = await Promise.all([countersApi.getUnits(), countersApi.searchCounters({})]);
+    openEditor({
+      entry,
+      units,
+      existingIds: all.map((e) => e.counter.id),
+      api: countersApi,
+      onChange: () => {
+        refresh();
+        countersApi.getLastUpdated().then((date) => (footer.textContent = `Atualizado em ${date}`)).catch(() => {});
+      },
+    });
+  } catch {
+    status.textContent = 'Não foi possível abrir o editor. Verifica a ligação e tenta novamente.';
+  }
+}
+
+newCounterButton.addEventListener('click', () => edit());
+results.addEventListener('click', (event) => {
+  const id = (event.target as HTMLElement).closest<HTMLElement>('[data-edit]')?.dataset.edit;
+  if (id && listed.has(id)) edit(listed.get(id));
+});
 
 for (const button of filterButtons) {
   button.addEventListener('click', () => {

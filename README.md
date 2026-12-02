@@ -9,17 +9,28 @@ the counters stored in a database that only guild members can read.
 ```bash
 npm install
 npm run dev       # local dev server
-npm run test      # unit tests (Discord role mapping)
+npm run test      # unit tests (editor form logic, Discord role mapping)
+npm run units     # refresh official unit names/portraits from swgoh.gg into Supabase (needs curl)
 npm run backup    # save all counters to backups/ (git-ignored; needs the linked Supabase CLI)
 npm run build     # type-check + production build into dist/
 ```
 
 ## Editing counters
 
+Officers (Discord roles **Officer** and **Lider**) edit counters in the site: each card has an
+**Editar** button and a "Editado por … em …" line, and **+ Nova equipa inimiga** adds a team.
+Leader names come from a list of official swgoh.gg names (the `units` table, refreshed with
+`npm run units`). Portraits aren't stored in counters: each card looks up its leaders in `units`
+by name, so `npm run units` updates every portrait at once. A name that isn't a known unit shows
+initials.
+
+- If two officers edit the same team at once, the second save is refused instead of overwriting.
+- Every update and delete keeps the previous version in `counters_history` (with who made it).
+  To restore one, copy its `data` back into `counters` in the Supabase SQL editor.
+- The free plan has no automatic backups: run `npm run backup` now and then.
+
 Counters live in the `counters` table on Supabase: one row per enemy team, with the whole counter
-in the `data` column (JSON). Until the officer editing screen exists, edit rows in the Supabase
-dashboard (**Table Editor → counters**). **Run `npm run backup` first**: the free plan has no
-automatic backups.
+in the `data` column (JSON).
 
 The database validates every row against a JSON Schema (`public.counter_schema()` in
 [`supabase/migrations`](supabase/migrations)) and refuses malformed edits. A row's `data`:
@@ -31,7 +42,6 @@ The database validates every row against a JSON Schema (`public.counter_schema()
   "defense": {
     "leader": "Supreme Leader Kylo Ren",
     "faction": "First Order",        // shown under the name
-    "image": "https://…",            // optional: portrait URL
     "members": ["General Hux", "..."],
     "tags": ["slkr", "galactic-legend", "first-order"]  // searchable; acronyms welcome
   },
@@ -76,7 +86,8 @@ npx supabase functions deploy check-membership     # deploy the Edge Function
 ```
 
 Row Level Security lets only members confirmed by Discord in the last 24 hours read `counters`
-(`public.is_member()`); anonymous visitors get nothing.
+(`public.is_member()`), and only leaders/officers write (`public.is_officer()`); anonymous visitors
+get nothing. Triggers stamp `updated_at`/`updated_by`/`updated_by_name` on the server.
 
 ## Architecture
 
