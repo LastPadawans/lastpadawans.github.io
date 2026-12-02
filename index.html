@@ -18,13 +18,39 @@
         <h1 class="app-header__title">TW Counter Hub</h1>
         <p class="app-header__subtitle">LastPadawans • Territory Wars</p>
       </div>
+      <div id="session" class="app-header__session" hidden>
+        <span id="session-name" class="app-header__member"></span>
+        <button id="logout" type="button" class="link-button">Sair</button>
+      </div>
     </header>
 
-    <main class="app-main">
+    <main id="login" class="app-main" hidden>
+      <form id="login-form" class="login" novalidate>
+        <h2 class="login__title">Entrar</h2>
+        <p class="login__hint">Só para membros da guilda. Usa o teu nome no jogo e o teu ally code.</p>
+        <label class="login__label" for="login-name">Nome no jogo</label>
+        <input id="login-name" class="input" name="name" autocomplete="username" autocapitalize="none" required />
+        <label class="login__label" for="login-code">Ally code</label>
+        <input
+          id="login-code"
+          class="input"
+          name="allyCode"
+          type="password"
+          inputmode="numeric"
+          autocomplete="current-password"
+          placeholder="123-456-789"
+          required
+        />
+        <p id="login-error" class="login__error" role="alert"></p>
+        <button type="submit" class="button">Entrar</button>
+      </form>
+    </main>
+
+    <main id="app" class="app-main" hidden>
       <label class="visually-hidden" for="search">Pesquisar</label>
       <input
         id="search"
-        class="search"
+        class="input"
         type="search"
         placeholder="Pesquisar equipa, personagem ou sigla..."
         autocomplete="off"

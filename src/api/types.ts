@@ -45,3 +45,12 @@ export interface CounterQuery {
   /** Defense must have none of these tags. */
   excludeTags?: string[];
 }
+
+export type MemberRole = 'leader' | 'officer' | 'member';
+
+/** A guild member as the app sees them once logged in. Mirrors schema/members.schema.json. */
+export interface Member {
+  id: string;
+  name: string;
+  role: MemberRole;
+}

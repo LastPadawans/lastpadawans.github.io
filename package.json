@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "validate": "node scripts/validate-data.js",
-    "portraits": "node scripts/sync-portraits.js"
+    "portraits": "node scripts/sync-portraits.js",
+    "members": "node scripts/sync-members.js"
   },
   "repository": {
     "type": "git",

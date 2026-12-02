@@ -1,3 +1,4 @@
+import { normalize } from './text';
 import type { Counter, CounterQuery } from './types';
 
 /**
@@ -56,11 +57,6 @@ function matches(counter: Counter, query: CounterQuery): boolean {
       .join(' '),
   );
   return words.every((word) => haystack.includes(word));
-}
-
-/** Lowercase, strip accents, treat "-" as a space so "galactic legend" finds "galactic-legend". */
-function normalize(text: string): string {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/-/g, ' ').toLowerCase();
 }
 
 export const countersApi: CountersApi = new JsonCountersApi(`${import.meta.env.BASE_URL}data/counters.json`);
