@@ -25,8 +25,14 @@ by name, so `npm run units` updates every portrait at once. A name that isn't a 
 initials.
 
 - If two officers edit the same team at once, the second save is refused instead of overwriting.
+- Every member can rate each counter 🏆 **Funcionou** / 🤔 **Talvez funcione** (e.g. weak teams, not sure) /
+  🪦 **Não funcionou** (icon buttons with counts,
+  the words in the tooltip; one vote per member per
+  counter; pressing it again removes it). Votes are in `counter_votes`, keyed by the offense team's
+  `id`, so they survive edits and reordering; removing an offense team removes its votes.
 - Every update and delete keeps the previous version in `counters_history` (with who made it).
-  To restore one, copy its `data` back into `counters` in the Supabase SQL editor.
+  To restore one, copy its `data` back into `counters` in the Supabase SQL editor. Versions saved
+  before offense ids existed need an `"id"` on each offense team (`public.new_offense_id()`).
 - The free plan has no automatic backups: run `npm run backup` now and then.
 
 Counters live in the `counters` table on Supabase: one row per enemy team, with the whole counter
@@ -48,6 +54,7 @@ The database validates every row against a JSON Schema (`public.counter_schema()
   "notes": "Matar o Hux primeiro.",  // optional: tips for attacking this defense
   "offense": [
     {
+      "id": "3f9a1c2b7d",              // stable, unique in this counter; the editor generates it
       "leader": "...",
       "condition": "sem Dark Rey",   // optional: which defense variant this is for
       "difficulty": "easy",          // optional: "easy" | "medium" | "hard"

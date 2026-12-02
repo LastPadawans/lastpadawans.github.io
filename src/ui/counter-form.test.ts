@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Counter, Unit } from '../api/types.ts';
-import { buildCounter, emptyInput, GL_TAG, slug, toInput } from './counter-form.ts';
+import { buildCounter, emptyInput, emptyOffense, GL_TAG, slug, toInput } from './counter-form.ts';
 
 const UNITS: Unit[] = [
   { name: 'Supreme Leader Kylo Ren', kind: 'character', image: 'https://img/slkr.png' },
@@ -21,8 +21,8 @@ const SLKR: Counter = {
   },
   notes: 'Matar o Hux primeiro.',
   offense: [
-    { leader: 'Jedi Master Kenobi', difficulty: 'hard', condition: 'sem Dark Rey', notes: 'Arriscado.' },
-    { leader: 'Some Homebrew Team', untested: true, minGear: 'R7' },
+    { id: 'aaaaaa0001', leader: 'Jedi Master Kenobi', difficulty: 'hard', condition: 'sem Dark Rey', notes: 'Arriscado.' },
+    { id: 'aaaaaa0002', leader: 'Some Homebrew Team', untested: true, minGear: 'R7' },
   ],
   avoid: ['Sith Trio (testado, falhou)'],
 };
@@ -36,13 +36,14 @@ test('a new team gets a slug id and the official names', () => {
   const input = { ...emptyInput(), leader: 'padme amidala', tags: 'Galactic Republic, padme' };
   input.offense[0].leader = 'jedi master kenobi';
   const result = buildCounter(input, { units: UNITS, existingIds: ['slkr'] });
-  assert.deepEqual(result, {
-    counter: {
-      id: 'padme-amidala',
-      type: 'squad',
-      defense: { leader: 'Padmé Amidala', tags: ['galactic-republic', 'padme'] },
-      offense: [{ leader: 'Jedi Master Kenobi' }],
-    },
+  assert.ok('counter' in result);
+  const { id: offenseId, ...offense } = result.counter.offense[0];
+  assert.match(offenseId, /^[a-z0-9]{10}$/);
+  assert.deepEqual({ ...result.counter, offense: [offense] }, {
+    id: 'padme-amidala',
+    type: 'squad',
+    defense: { leader: 'Padmé Amidala', tags: ['galactic-republic', 'padme'] },
+    offense: [{ leader: 'Jedi Master Kenobi' }],
   });
 });
 
@@ -86,6 +87,18 @@ test('keeps names that are not known units as typed', () => {
   const result = buildCounter(input, { original: SLKR, units: UNITS, existingIds: [] });
   assert.ok('counter' in result);
   assert.equal(result.counter.offense[1].leader, 'Another Homebrew Team');
+});
+
+test('offense ids survive reordering, and new teams get a fresh unique id', () => {
+  const input = toInput(SLKR);
+  input.offense.reverse();
+  input.offense.push({ ...emptyOffense(), leader: 'Padmé Amidala' });
+  const result = buildCounter(input, { original: SLKR, units: UNITS, existingIds: [] });
+  assert.ok('counter' in result);
+  const ids = result.counter.offense.map((team) => team.id);
+  assert.deepEqual(ids.slice(0, 2), ['aaaaaa0002', 'aaaaaa0001']);
+  assert.match(ids[2], /^[a-z0-9]{10}$/);
+  assert.equal(new Set(ids).size, 3);
 });
 
 test('slug', () => {

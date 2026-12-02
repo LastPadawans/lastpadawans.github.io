@@ -1,4 +1,5 @@
-import type { Difficulty, OffenseTeam, StoredCounter, Team } from '../api/types';
+import type { Difficulty, OffenseTeam, StoredCounter, Team, Vote, VoteTally } from '../api/types';
+import { NO_VOTES } from '../api/votes';
 import { escape } from './html';
 
 const DIFFICULTY_LABEL: Record<Difficulty, string> = {
@@ -16,7 +17,7 @@ export interface RenderOptions {
   portraitOf(name: string): string | undefined;
 }
 
-export function renderCounter({ counter, updatedAt, updatedBy }: StoredCounter, { canEdit, portraitOf }: RenderOptions): string {
+export function renderCounter({ counter, updatedAt, updatedBy, votes }: StoredCounter, { canEdit, portraitOf }: RenderOptions): string {
   const { defense } = counter;
   return `
     <li>
@@ -33,7 +34,9 @@ export function renderCounter({ counter, updatedAt, updatedBy }: StoredCounter, 
           ${members(defense)}
           ${counter.notes ? `<p class="card__notes">${escape(counter.notes)}</p>` : ''}
           <h3 class="card__section-title">Counters</h3>
-          <ol class="offense-list">${counter.offense.map((team) => renderOffense(team, portraitOf)).join('')}</ol>
+          <ol class="offense-list">${counter.offense
+            .map((team) => renderOffense(team, portraitOf, renderVotes(counter.id, team.id, votes[team.id])))
+            .join('')}</ol>
           ${avoid(counter.avoid)}
           ${canEdit ? editFooter(counter.id, updatedAt, updatedBy) : ''}
         </div>
@@ -41,7 +44,7 @@ export function renderCounter({ counter, updatedAt, updatedBy }: StoredCounter, 
     </li>`;
 }
 
-function renderOffense(team: OffenseTeam, portraitOf: RenderOptions['portraitOf']): string {
+function renderOffense(team: OffenseTeam, portraitOf: RenderOptions['portraitOf'], votes: string): string {
   return `
     <li class="offense">
       <div class="offense__header">
@@ -54,7 +57,27 @@ function renderOffense(team: OffenseTeam, portraitOf: RenderOptions['portraitOf'
       ${members(team)}
       ${team.minGear ? `<p class="offense__meta">Gear mínimo: ${escape(team.minGear)}</p>` : ''}
       ${team.notes ? `<p class="offense__notes">${escape(team.notes)}</p>` : ''}
+      ${votes}
     </li>`;
+}
+
+/** 🏆 "Funcionou" / 🤔 "Talvez funcione" / 🪦 "Não funcionou" buttons with counts; the viewer's vote is pressed. */
+const VOTE_CLASS: Record<Vote, string> = { 1: 'up', 0: 'maybe', [-1]: 'down' };
+
+export function renderVotes(counterId: string, offenseId: string, tally: VoteTally = NO_VOTES): string {
+  const button = (vote: Vote, icon: string, label: string, count: number) => `
+    <button type="button" class="vote__btn vote__btn--${VOTE_CLASS[vote]}" data-vote="${vote}"
+      aria-pressed="${tally.mine === vote}" title="${label}"
+      aria-label="${label}: ${count} ${count === 1 ? 'voto' : 'votos'}">
+      <span class="vote__icon" aria-hidden="true">${icon}</span>
+      <span class="vote__count" aria-hidden="true">${count}</span>
+    </button>`;
+  return `
+    <div class="vote" data-counter="${escape(counterId)}" data-offense="${escape(offenseId)}">
+      ${button(1, '🏆', 'Funcionou', tally.up)}
+      ${button(0, '🤔', 'Talvez funcione', tally.maybe)}
+      ${button(-1, '🪦', 'Não funcionou', tally.down)}
+    </div>`;
 }
 
 function editFooter(id: string, updatedAt: string, updatedBy: string | null): string {

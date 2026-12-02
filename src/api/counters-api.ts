@@ -1,7 +1,8 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { normalize } from './text';
-import type { Counter, CounterQuery, StoredCounter, Unit } from './types';
+import { addVote, applyVote, NO_VOTES } from './votes';
+import type { Counter, CounterQuery, StoredCounter, Unit, Vote, VoteTally } from './types';
 
 /** Why a save or delete was refused. */
 export type CounterWriteFailure = 'conflict' | 'exists' | 'invalid' | 'forbidden';
@@ -29,6 +30,12 @@ export interface CountersApi {
    */
   saveCounter(counter: Counter, version: string | null): Promise<void>;
   deleteCounter(id: string, version: string): Promise<void>;
+  /**
+   * Records the viewer's feedback on one offense team (1 "Funcionou", 0 "Talvez funcione",
+   * -1 "Não funcionou"), or
+   * removes it (null). One vote per member per team. Returns the updated tally.
+   */
+  vote(counterId: string, offenseId: string, vote: Vote | null): Promise<VoteTally>;
 }
 
 interface Snapshot {
@@ -87,6 +94,22 @@ class SupabaseCountersApi implements CountersApi {
     this.written(data, error);
   }
 
+  async vote(counterId: string, offenseId: string, vote: Vote | null): Promise<VoteTally> {
+    const userId = await currentUserId();
+    const key = { counter_id: counterId, offense_id: offenseId, user_id: userId };
+    const { error } =
+      vote === null
+        ? await supabase.from('counter_votes').delete().match(key)
+        : await supabase.from('counter_votes').upsert({ ...key, vote }, { onConflict: 'counter_id,offense_id,user_id' });
+    if (error) throw error;
+
+    // Keep the cached snapshot in step instead of reloading everything.
+    const entry = (await this.load()).counters.find((e) => e.counter.id === counterId);
+    const after = applyVote(entry?.votes[offenseId] ?? NO_VOTES, vote);
+    if (entry) entry.votes[offenseId] = after;
+    return after;
+  }
+
   /** Maps a write result to success or a CounterWriteError, and drops the cached snapshot. */
   private written(rows: unknown[] | null, error: PostgrestError | null): void {
     if (error) throw writeError(error);
@@ -116,13 +139,36 @@ function writeError(error: PostgrestError): Error {
   }
 }
 
+async function currentUserId(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error('Not signed in');
+  return data.session.user.id;
+}
+
 async function fetchSnapshot(): Promise<Snapshot> {
-  const { data, error } = await supabase.from('counters').select('data, updated_at, updated_by_name');
-  if (error) throw error;
-  const rows = data as { data: Counter; updated_at: string; updated_by_name: string | null }[];
+  const [counters, votes, userId] = await Promise.all([
+    supabase.from('counters').select('data, updated_at, updated_by_name'),
+    supabase.from('counter_votes').select('counter_id, offense_id, user_id, vote'),
+    currentUserId(),
+  ]);
+  if (counters.error) throw counters.error;
+  if (votes.error) throw votes.error;
+  const rows = counters.data as { data: Counter; updated_at: string; updated_by_name: string | null }[];
+
+  const tallies = new Map<string, Record<string, VoteTally>>();
+  for (const v of votes.data as { counter_id: string; offense_id: string; user_id: string; vote: Vote }[]) {
+    const byOffense = tallies.get(v.counter_id) ?? tallies.set(v.counter_id, {}).get(v.counter_id)!;
+    byOffense[v.offense_id] = addVote(byOffense[v.offense_id] ?? NO_VOTES, v.vote, v.user_id === userId);
+  }
+
   return {
     counters: rows
-      .map((row) => ({ counter: row.data, updatedAt: row.updated_at, updatedBy: row.updated_by_name }))
+      .map((row) => ({
+        counter: row.data,
+        updatedAt: row.updated_at,
+        updatedBy: row.updated_by_name,
+        votes: tallies.get(row.data.id) ?? {},
+      }))
       .sort((a, b) => a.counter.defense.leader.localeCompare(b.counter.defense.leader)),
     updated: rows.reduce((latest, row) => (row.updated_at > latest ? row.updated_at : latest), '').slice(0, 10),
   };

@@ -181,6 +181,7 @@ function offenseItem(team: OffenseInput, index: number, count: number, type: Cou
     `<option value="${value}"${team.difficulty === value ? ' selected' : ''}>${label}</option>`;
   return `
     <li class="editor__offense-item" data-index="${index}">
+      <input type="hidden" name="o-id" value="${escape(team.id)}" />
       <div class="editor__offense-header">
         <span class="editor__offense-title">Counter ${index + 1}</span>
         <button type="button" class="icon-button" data-action="up" aria-label="Subir counter ${index + 1}"${index === 0 ? ' disabled' : ''}>↑</button>
@@ -244,6 +245,7 @@ function readInput(form: HTMLFormElement): CounterInput {
     galacticLegend: checked(form, 'galacticLegend'),
     notes: value(form, 'notes'),
     offense: [...form.querySelectorAll<HTMLElement>('.editor__offense-item')].map((item) => ({
+      id: value(item, 'o-id'),
       leader: value(item, 'o-leader'),
       members: value(item, 'o-members'),
       condition: value(item, 'o-condition'),

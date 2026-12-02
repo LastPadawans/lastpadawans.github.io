@@ -6,6 +6,8 @@ export const GL_TAG = 'galactic-legend';
 
 /** Form fields as typed: lists are one item per line; tags are comma-separated. */
 export interface OffenseInput {
+  /** Kept through edits and reordering so votes stay attached; '' for a team not saved yet. */
+  id: string;
   leader: string;
   members: string;
   condition: string;
@@ -48,6 +50,7 @@ export function toInput(counter: Counter): CounterInput {
     galacticLegend: tags.includes(GL_TAG),
     notes: counter.notes ?? '',
     offense: counter.offense.map((team) => ({
+      id: team.id,
       leader: team.leader,
       members: lines(team.members),
       condition: team.condition ?? '',
@@ -61,7 +64,7 @@ export function toInput(counter: Counter): CounterInput {
 }
 
 export function emptyOffense(): OffenseInput {
-  return { leader: '', members: '', condition: '', difficulty: '', untested: false, minGear: '', notes: '' };
+  return { id: '', leader: '', members: '', condition: '', difficulty: '', untested: false, minGear: '', notes: '' };
 }
 
 export function emptyInput(): CounterInput {
@@ -86,7 +89,9 @@ export function buildCounter(input: CounterInput, { original, units, existingIds
 
   const leaderName = input.leader.trim();
   if (!leaderName) return { error: 'Indica o líder da equipa inimiga.' };
-  const offenseInputs = input.offense.filter((team) => Object.values(team).some((v) => v !== '' && v !== false));
+  const offenseInputs = input.offense.filter(({ id: _id, ...fields }) =>
+    Object.values(fields).some((v) => v !== '' && v !== false),
+  );
   if (!offenseInputs.length) return { error: 'Adiciona pelo menos um counter.' };
   if (offenseInputs.some((team) => !team.leader.trim())) return { error: 'Cada counter precisa de um líder.' };
 
@@ -119,6 +124,7 @@ export function buildCounter(input: CounterInput, { original, units, existingIds
     ...compact({ notes: input.notes.trim() }),
     offense: offenseInputs.map((team) => {
       return compact({
+        id: team.id || newOffenseId(offenseInputs.map((t) => t.id)),
         leader: official(team.leader.trim()),
         members: split(team.members),
         difficulty: team.difficulty || undefined,
@@ -131,6 +137,14 @@ export function buildCounter(input: CounterInput, { original, units, existingIds
     ...compact({ avoid: split(input.avoid) }),
   };
   return { counter };
+}
+
+/** A short random id (10 lowercase hex chars) not already used in this counter. */
+export function newOffenseId(taken: string[]): string {
+  let id: string;
+  do id = crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+  while (taken.includes(id));
+  return id;
 }
 
 /** Lowercase kebab-case without accents, e.g. "Supreme Leader Kylo Ren" → "supreme-leader-kylo-ren". */

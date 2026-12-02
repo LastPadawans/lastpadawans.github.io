@@ -2,10 +2,10 @@ import './styles/main.scss';
 import { authApi, type AccessDeniedReason, type SessionState } from './api/auth-api';
 import { countersApi } from './api/counters-api';
 import { normalize } from './api/text';
-import type { CounterQuery, Member, StoredCounter } from './api/types';
+import type { CounterQuery, Member, StoredCounter, Vote } from './api/types';
 import { openEditor } from './ui/editor';
 import { renderLoading } from './ui/loading';
-import { renderCounter } from './ui/render';
+import { renderCounter, renderVotes } from './ui/render';
 
 const GL_TAG = 'galactic-legend';
 
@@ -192,7 +192,27 @@ async function edit(entry?: StoredCounter): Promise<void> {
 }
 
 newCounterButton.addEventListener('click', () => edit());
+
+// ───────────── Feedback votes ─────────────
+
+/** One vote per member per offense team: pressing your current vote again removes it. */
+async function castVote(button: HTMLButtonElement): Promise<void> {
+  const block = button.closest<HTMLElement>('.vote')!;
+  const { counter, offense } = block.dataset as { counter: string; offense: string };
+  const vote = Number(button.dataset.vote) as Vote;
+  const next = button.getAttribute('aria-pressed') === 'true' ? null : vote;
+  block.querySelectorAll('button').forEach((b) => (b.disabled = true));
+  try {
+    const tally = await countersApi.vote(counter, offense, next);
+    block.outerHTML = renderVotes(counter, offense, tally);
+  } catch {
+    block.querySelectorAll('button').forEach((b) => (b.disabled = false));
+    status.textContent = 'Não foi possível registar o voto. Verifica a ligação e tenta novamente.';
+  }
+}
 results.addEventListener('click', (event) => {
+  const voteButton = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-vote]');
+  if (voteButton) return void castVote(voteButton);
   const id = (event.target as HTMLElement).closest<HTMLElement>('[data-edit]')?.dataset.edit;
   if (id && listed.has(id)) edit(listed.get(id));
 });

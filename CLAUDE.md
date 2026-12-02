@@ -39,7 +39,8 @@ user's go-ahead.
 - `src/api/supabase.ts` — the Supabase client (URL and publishable key are public by design).
 - `supabase/migrations/` — database schema: `memberships`, `counters` (row = one counter in `data`
   jsonb, validated by `public.counter_schema()` via pg_jsonschema), `counters_history` (trigger),
-  `units`, `is_member()` / `is_officer()`, RLS and grants.
+  `units`, `counter_votes` (one 🏆 1 / 🤔 0 / 🪦 -1 vote per member per offense team), `is_member()` / `is_officer()`,
+  RLS and grants.
 - `scripts/sync-units.js` — refreshes `units` from the swgoh.gg API.
 - `scripts/backup-counters.js` — dumps the `counters` table to `backups/` (git-ignored).
 - `supabase/functions/check-membership/` — Edge Function (Deno): asks Discord, via a read-only bot, for
@@ -50,6 +51,7 @@ user's go-ahead.
   conversion (official names, slug ids, validation messages), unit-tested.
 - `src/ui/combobox.ts` — unit-name combobox for leader fields (typing filters; ▾ always shows the
   full list with portraits). Replaces `<datalist>`, which can only show matches of the typed text.
+- `src/api/votes.ts` — pure vote-tally arithmetic (unit-tested).
 - `src/ui/html.ts` — `escape` for every value put into HTML.
 - `src/ui/loading.ts` — loading state: igniting lightsaber + random Star Wars quote (start-up,
   Discord redirect, first counters load).
@@ -70,12 +72,15 @@ user's go-ahead.
   live only in Supabase.
 - **Guild data never goes in the repo** (it's public, and old data was purged from history):
   no counter data in migrations or files; import/restore with one-off SQL outside the repo.
-- **Data model changes:** a new migration replacing `public.counter_schema()` (check existing rows
-  first), plus `src/api/types.ts`. Run `npm test` and `npm run build`.
+- **Data model changes:** a new migration replacing `public.counter_schema()` *before* backfilling
+  rows (rows are re-checked as they're updated; disable the stamp/history triggers for format-only
+  backfills), plus `src/api/types.ts`. Run `npm test` and `npm run build`.
 - Counter `id`s are unique lowercase kebab-case. Tags are lowercase kebab-case and searchable
   (character acronyms like `slkr`, `jml` are encouraged).
 - The `galactic-legend` tag on a defense drives the GL / Others filter tabs.
 - **Escape all data in rendered HTML** with `escape` from `src/ui/html.ts`: content is officer input.
+- **Offense teams have a stable `id`** (unique within the counter, DB-enforced); votes reference it.
+  Never regenerate or reuse ids on save — the editor carries them through edits and reordering.
 - **Saves are optimistic-concurrency writes**: `saveCounter`/`deleteCounter` match on `updated_at`
   (the version the editor loaded); zero rows means someone else changed it — never retry blindly.
 - Tests import with explicit `.ts` extensions so `node --test` runs them without a build.

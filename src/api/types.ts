@@ -14,6 +14,8 @@ export interface Team {
 }
 
 export interface OffenseTeam extends Team {
+  /** Stable id (lowercase letters/digits), so votes survive edits and reordering. */
+  id: string;
   /** Only set when the guild has said how hard the fight is. */
   difficulty?: Difficulty;
   /** Which defense variant this counter is for, e.g. "sem CAT". */
@@ -67,4 +69,17 @@ export interface StoredCounter {
   updatedAt: string;
   /** Display name of the last editor; null for rows imported before editing existed. */
   updatedBy: string | null;
+  /** Feedback per offense team id (absent = no votes yet). */
+  votes: Record<string, VoteTally>;
+}
+
+/** 1 = "Funcionou", 0 = "Talvez funcione" (e.g. weak teams, not sure), -1 = "Não funcionou". */
+export type Vote = 1 | 0 | -1;
+
+/** Vote counts for one offense team, and the viewer's own vote. */
+export interface VoteTally {
+  up: number;
+  maybe: number;
+  down: number;
+  mine: Vote | null;
 }
