@@ -49,6 +49,8 @@ user's go-ahead.
 - `src/ui/editor.ts` — officer editor dialog (DOM); `src/ui/counter-form.ts` — pure form ⇄ Counter
   conversion (official names, slug ids, validation messages), unit-tested.
 - `src/ui/html.ts` — `escape` for every value put into HTML.
+- `src/ui/loading.ts` — loading state: igniting lightsaber + random Star Wars quote (start-up,
+  Discord redirect, first counters load).
 - `src/styles/` — SCSS tokens, base and components. Mobile-first.
 
 ## Conventions
@@ -76,6 +78,7 @@ user's go-ahead.
   (the version the editor loaded); zero rows means someone else changed it — never retry blindly.
 - Tests import with explicit `.ts` extensions so `node --test` runs them without a build.
 - User-facing text is **European Portuguese (pt-PT)**; code, comments and docs are in English.
+  Exception, on purpose: the loading quotes are Star Wars lines in English (`lang="en"`).
 - Character and faction names use the official in-game English names (exactly as on swgoh.gg).
   **Portraits are never stored in counters**: `render.ts` looks each leader up in `units` by
   normalized name (swgoh.gg CDN URLs); the editor rewrites names to the official spelling. swgoh.gg's Cloudflare blocks

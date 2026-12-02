@@ -4,6 +4,7 @@ import { countersApi } from './api/counters-api';
 import { normalize } from './api/text';
 import type { CounterQuery, Member, StoredCounter } from './api/types';
 import { openEditor } from './ui/editor';
+import { renderLoading } from './ui/loading';
 import { renderCounter } from './ui/render';
 
 const GL_TAG = 'galactic-legend';
@@ -18,6 +19,7 @@ const FILTERS: Record<string, CounterQuery> = {
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 
+const loadingView = $('#loading');
 const loginView = $('#login');
 const loginError = $('#login-error');
 const loginButton = $<HTMLButtonElement>('#login-button');
@@ -34,6 +36,8 @@ const newCounterButton = $<HTMLButtonElement>('#new-counter');
 
 let activeFilter = 'all';
 let latestRequest = 0;
+/** Whether counters have loaded once; until then the list shows a loading quote. */
+let countersLoaded = false;
 /** Leaders and officers see edit controls; the database enforces the same rule. */
 let canEdit = false;
 /** The entries currently listed, by id, so "Editar" can find the one clicked. */
@@ -63,8 +67,16 @@ const DENIED_MESSAGE: Record<AccessDeniedReason, string> = {
   no_discord: 'Não foi possível identificar a tua conta do Discord. Tenta entrar outra vez.',
 };
 
+function showLoading(): void {
+  loadingView.innerHTML = renderLoading();
+  loginView.hidden = true;
+  appView.hidden = true;
+  loadingView.hidden = false;
+}
+
 function showLogin(message = '', canSwitchAccount = false): void {
   canEdit = false;
+  loadingView.hidden = true;
   appView.hidden = true;
   session.hidden = true;
   results.innerHTML = '';
@@ -76,6 +88,7 @@ function showLogin(message = '', canSwitchAccount = false): void {
 }
 
 function showApp(member: Member): void {
+  loadingView.hidden = true;
   loginView.hidden = true;
   sessionName.textContent = member.name;
   session.hidden = false;
@@ -100,11 +113,21 @@ const CONNECTION_ERROR = 'Não foi possível entrar. Verifica a ligação e tent
 loginButton.addEventListener('click', async () => {
   loginButton.disabled = true;
   loginError.textContent = '';
+  showLoading();
   try {
     await authApi.signIn(); // navigates away to Discord
   } catch {
-    loginError.textContent = CONNECTION_ERROR;
+    showLogin(CONNECTION_ERROR);
     loginButton.disabled = false;
+  }
+});
+
+// Coming back from Discord with the browser's Back button restores this page as it was left
+// (mid sign-in, showing the loading quote): put the login screen back.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted && loginButton.disabled) {
+    loginButton.disabled = false;
+    showLogin();
   }
 });
 
@@ -124,12 +147,17 @@ switchAccount.addEventListener('click', signOut);
 
 async function refresh(): Promise<void> {
   const request = ++latestRequest;
+  if (!countersLoaded) {
+    results.innerHTML = `<li>${renderLoading()}</li>`;
+    status.textContent = '';
+  }
   try {
     const [counters, portraitOf] = await Promise.all([
       countersApi.searchCounters({ ...FILTERS[activeFilter], text: search.value }),
       loadPortraits(),
     ]);
     if (request !== latestRequest) return; // a newer search already ran
+    countersLoaded = true;
     listed = new Map(counters.map((entry) => [entry.counter.id, entry]));
     results.innerHTML = counters.map((entry) => renderCounter(entry, { canEdit, portraitOf })).join('');
     status.textContent =
@@ -177,6 +205,7 @@ for (const button of filterButtons) {
   });
 }
 
+showLoading();
 authApi
   .restoreSession()
   .then(show)
