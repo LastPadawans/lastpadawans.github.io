@@ -1,5 +1,5 @@
 import './styles/main.scss';
-import { authApi } from './api/auth-api';
+import { authApi, type AccessDeniedReason, type SessionState } from './api/auth-api';
 import { countersApi } from './api/counters-api';
 import type { CounterQuery, Member } from './api/types';
 import { renderCounter } from './ui/render';
@@ -17,11 +17,9 @@ const FILTERS: Record<string, CounterQuery> = {
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 
 const loginView = $('#login');
-const loginForm = $<HTMLFormElement>('#login-form');
-const loginName = $<HTMLInputElement>('#login-name');
-const loginCode = $<HTMLInputElement>('#login-code');
 const loginError = $('#login-error');
-const loginButton = loginForm.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+const loginButton = $<HTMLButtonElement>('#login-button');
+const switchAccount = $<HTMLButtonElement>('#switch-account');
 const session = $('#session');
 const sessionName = $('#session-name');
 const appView = $('#app');
@@ -36,13 +34,21 @@ let latestRequest = 0;
 
 // ───────────── Login ─────────────
 
-function showLogin(): void {
+const DENIED_MESSAGE: Record<AccessDeniedReason, string> = {
+  not_in_server: 'Esta conta do Discord não está no servidor da guilda.',
+  no_role: 'Esta conta do Discord não tem o role Padawans, Officer ou Lider no servidor da guilda.',
+  no_discord: 'Não foi possível identificar a tua conta do Discord. Tenta entrar outra vez.',
+};
+
+function showLogin(message = '', canSwitchAccount = false): void {
   appView.hidden = true;
   session.hidden = true;
   results.innerHTML = '';
   footer.textContent = '';
+  loginError.textContent = message;
+  switchAccount.hidden = !canSwitchAccount;
+  loginButton.hidden = canSwitchAccount;
   loginView.hidden = false;
-  loginName.focus();
 }
 
 function showApp(member: Member): void {
@@ -57,34 +63,36 @@ function showApp(member: Member): void {
     .catch(() => {});
 }
 
-loginForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (!loginName.value.trim() || !loginCode.value.trim()) {
-    loginError.textContent = 'Preenche o nome e a password.';
-    return;
-  }
+function show(state: SessionState): void {
+  if (state.status === 'member') showApp(state.member);
+  else if (state.status === 'denied') showLogin(DENIED_MESSAGE[state.reason], true);
+  else showLogin();
+}
+
+const CONNECTION_ERROR = 'Não foi possível entrar. Verifica a ligação e tenta novamente.';
+
+loginButton.addEventListener('click', async () => {
   loginButton.disabled = true;
   loginError.textContent = '';
   try {
-    const member = await authApi.login(loginName.value, loginCode.value);
-    if (member) {
-      loginForm.reset();
-      showApp(member);
-    } else {
-      loginError.textContent = 'Nome ou password errados.';
-      loginCode.select();
-    }
+    await authApi.signIn(); // navigates away to Discord
   } catch {
-    loginError.textContent = 'Não foi possível entrar. Verifica a ligação e tenta novamente.';
-  } finally {
+    loginError.textContent = CONNECTION_ERROR;
     loginButton.disabled = false;
   }
 });
 
-$('#logout').addEventListener('click', () => {
-  authApi.logout();
-  showLogin();
-});
+async function signOut(): Promise<void> {
+  try {
+    await authApi.signOut();
+    showLogin();
+  } catch {
+    loginError.textContent = 'Não foi possível sair. Tenta novamente.';
+  }
+}
+
+$('#logout').addEventListener('click', signOut);
+switchAccount.addEventListener('click', signOut);
 
 // ───────────── Counters ─────────────
 
@@ -115,5 +123,5 @@ for (const button of filterButtons) {
 
 authApi
   .restoreSession()
-  .then((member) => (member ? showApp(member) : showLogin()))
-  .catch(showLogin);
+  .then(show)
+  .catch(() => showLogin(CONNECTION_ERROR));

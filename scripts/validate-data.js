@@ -8,7 +8,6 @@ const ajv = new Ajv2020({ allErrors: true });
 /** `list` and `key` name the array whose items must be unique by that field (JSON Schema can't say this). */
 const FILES = [
   { data: 'public/data/counters.json', schema: 'schema/counters.schema.json', list: 'counters', key: 'id' },
-  { data: 'public/data/members.json', schema: 'schema/members.schema.json', list: 'members', key: 'id' },
 ];
 
 let failed = false;

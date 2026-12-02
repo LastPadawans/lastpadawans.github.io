@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "validate": "node scripts/validate-data.js",
     "portraits": "node scripts/sync-portraits.js",
-    "members": "node scripts/sync-members.js"
+    "test": "node --test supabase/functions/check-membership/roles.test.ts"
   },
   "repository": {
     "type": "git",
@@ -19,7 +19,11 @@
   "devDependencies": {
     "ajv": "^8.20.0",
     "sass": "^1.108.2",
+    "supabase": "^3.5.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
   }
 }

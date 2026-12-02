@@ -1,81 +1,70 @@
-import { normalize } from './text';
-import type { Member, MemberRole } from './types';
+import { FunctionsHttpError } from '@supabase/supabase-js';
+import { supabase } from './supabase';
+import type { Member } from './types';
+
+/** Why a signed-in Discord account was refused. */
+export type AccessDeniedReason = 'not_in_server' | 'no_role' | 'no_discord';
+
+export type SessionState =
+  | { status: 'signed-out' }
+  | { status: 'member'; member: Member }
+  | { status: 'denied'; reason: AccessDeniedReason };
 
 /**
- * Facade over member login. The UI only talks to this interface, so the static members file can
- * later be swapped for a real backend (server-side password checks and sessions) without touching
- * the UI.
+ * Facade over member login. The UI only talks to this interface, so the auth provider can change
+ * without touching the UI.
  */
 export interface AuthApi {
-  /** Returns the member when name and password match, otherwise null. Starts a session on success. */
-  login(name: string, password: string): Promise<Member | null>;
-  /** The member from a previous session, if they are still in the guild. */
-  restoreSession(): Promise<Member | null>;
-  logout(): void;
+  /** Leaves the site to sign in with Discord; the browser comes back to the site afterwards. */
+  signIn(): Promise<void>;
+  /** Finishes a sign-in in progress (if any) and confirms the user is still a guild member. */
+  restoreSession(): Promise<SessionState>;
+  signOut(): Promise<void>;
 }
 
-interface MemberRecord extends Member {
-  passwordHash: string;
-}
-
-interface MembersFile {
-  updated: string;
-  members: MemberRecord[];
-}
-
-const SESSION_KEY = 'lpc.memberId';
-
-/**
- * Checks credentials against the static members.json, which holds SHA-256("<id>:<allyCode>").
- * For now the password is the ally code; dashes and spaces are ignored so "123-456-789" also works.
- * This only keeps casual visitors out: the file and the counters are public, and ally codes are
- * public on swgoh.gg. Real protection needs the backend.
- */
-class JsonAuthApi implements AuthApi {
-  private file?: Promise<MembersFile>;
-
-  constructor(private readonly url: string) {}
-
-  async login(name: string, password: string): Promise<Member | null> {
-    const { members } = await this.load();
-    const record = members.find((m) => normalize(m.name.trim()) === normalize(name.trim()));
-    if (!record || (await hash(`${record.id}:${password.replace(/\D/g, '')}`)) !== record.passwordHash) {
-      return null;
-    }
-    localStorage.setItem(SESSION_KEY, record.id);
-    return toMember(record);
-  }
-
-  async restoreSession(): Promise<Member | null> {
-    const id = localStorage.getItem(SESSION_KEY);
-    if (!id) return null;
-    const record = (await this.load()).members.find((m) => m.id === id);
-    if (!record) this.logout(); // no longer in the guild
-    return record ? toMember(record) : null;
-  }
-
-  logout(): void {
-    localStorage.removeItem(SESSION_KEY);
-  }
-
-  private load(): Promise<MembersFile> {
-    this.file ??= fetch(this.url).then((res) => {
-      if (!res.ok) throw new Error(`Failed to load members (${res.status})`);
-      return res.json() as Promise<MembersFile>;
+/** Discord login on Supabase; the check-membership Edge Function confirms roles on the guild server. */
+class SupabaseAuthApi implements AuthApi {
+  async signIn(): Promise<void> {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'discord',
+      options: { redirectTo: location.origin + import.meta.env.BASE_URL },
     });
-    // Allow a retry after a failed load (e.g. flaky mobile connection).
-    this.file.catch(() => (this.file = undefined));
-    return this.file;
+    if (error) throw error;
+  }
+
+  async restoreSession(): Promise<SessionState> {
+    // With the PKCE flow, getSession() also exchanges the ?code= Discord sent back.
+    const { data, error } = await supabase.auth.getSession();
+    clearAuthParams();
+    if (error) throw error;
+    if (!data.session) return { status: 'signed-out' };
+
+    const { data: member, error: checkError } = await supabase.functions.invoke<Member>('check-membership');
+    if (checkError instanceof FunctionsHttpError && checkError.context.status === 403) {
+      const { error: reason } = (await checkError.context.json()) as { error: AccessDeniedReason };
+      return { status: 'denied', reason };
+    }
+    if (checkError) throw checkError;
+    return { status: 'member', member: member! };
+  }
+
+  async signOut(): Promise<void> {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
   }
 }
 
-function toMember({ id, name, role }: { id: string; name: string; role: MemberRole }): Member {
-  return { id, name, role };
+/** Removes the OAuth ?code= / ?error= Discord appends, so a reload doesn't try to reuse them. */
+function clearAuthParams(): void {
+  const url = new URL(location.href);
+  let changed = false;
+  for (const param of ['code', 'error', 'error_code', 'error_description']) {
+    if (url.searchParams.has(param)) {
+      url.searchParams.delete(param);
+      changed = true;
+    }
+  }
+  if (changed) history.replaceState(history.state, '', url);
 }
 
-async function hash(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-export const authApi: AuthApi = new JsonAuthApi(`${import.meta.env.BASE_URL}data/members.json`);
+export const authApi: AuthApi = new SupabaseAuthApi();

@@ -23,24 +23,16 @@
     </header>
 
     <main id="login" class="app-main" hidden>
-      <form id="login-form" class="login" novalidate>
-        <h2 class="login__title">Entrar</h2>
-        <p class="login__hint">Só para membros da guilda. Usa o teu nome no jogo e a tua password.</p>
-        <label class="login__label" for="login-name">Nome no jogo</label>
-        <input id="login-name" class="input" name="name" autocomplete="username" autocapitalize="none" required />
-        <label class="login__label" for="login-code">Password</label>
-        <input
-          id="login-code"
-          class="input"
-          name="password"
-          type="password"
-          inputmode="numeric"
-          autocomplete="current-password"
-          required
-        />
+      <section class="login" aria-labelledby="login-title">
+        <h2 id="login-title" class="login__title">Entrar</h2>
+        <p class="login__hint">
+          Só para membros da guilda. Entra com a tua conta do Discord: o acesso depende do teu role no servidor
+          da guilda.
+        </p>
         <p id="login-error" class="login__error" role="alert"></p>
-        <button type="submit" class="button">Entrar</button>
-      </form>
+        <button id="login-button" type="button" class="button">Entrar com Discord</button>
+        <button id="switch-account" type="button" class="link-button" hidden>Usar outra conta do Discord</button>
+      </section>
     </main>
 
     <main id="app" class="app-main" hidden>
