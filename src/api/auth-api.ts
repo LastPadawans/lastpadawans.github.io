@@ -7,8 +7,8 @@ import type { Member, MemberRole } from './types';
  * the UI.
  */
 export interface AuthApi {
-  /** Returns the member when name and ally code match, otherwise null. Starts a session on success. */
-  login(name: string, allyCode: string): Promise<Member | null>;
+  /** Returns the member when name and password match, otherwise null. Starts a session on success. */
+  login(name: string, password: string): Promise<Member | null>;
   /** The member from a previous session, if they are still in the guild. */
   restoreSession(): Promise<Member | null>;
   logout(): void;
@@ -27,6 +27,7 @@ const SESSION_KEY = 'lpc.memberId';
 
 /**
  * Checks credentials against the static members.json, which holds SHA-256("<id>:<allyCode>").
+ * For now the password is the ally code; dashes and spaces are ignored so "123-456-789" also works.
  * This only keeps casual visitors out: the file and the counters are public, and ally codes are
  * public on swgoh.gg. Real protection needs the backend.
  */
@@ -35,10 +36,10 @@ class JsonAuthApi implements AuthApi {
 
   constructor(private readonly url: string) {}
 
-  async login(name: string, allyCode: string): Promise<Member | null> {
+  async login(name: string, password: string): Promise<Member | null> {
     const { members } = await this.load();
     const record = members.find((m) => normalize(m.name.trim()) === normalize(name.trim()));
-    if (!record || (await hash(`${record.id}:${allyCode.replace(/\D/g, '')}`)) !== record.passwordHash) {
+    if (!record || (await hash(`${record.id}:${password.replace(/\D/g, '')}`)) !== record.passwordHash) {
       return null;
     }
     localStorage.setItem(SESSION_KEY, record.id);

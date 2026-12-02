@@ -60,7 +60,7 @@ function showApp(member: Member): void {
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!loginName.value.trim() || !loginCode.value.trim()) {
-    loginError.textContent = 'Preenche o nome e o ally code.';
+    loginError.textContent = 'Preenche o nome e a password.';
     return;
   }
   loginButton.disabled = true;
@@ -71,7 +71,7 @@ loginForm.addEventListener('submit', async (event) => {
       loginForm.reset();
       showApp(member);
     } else {
-      loginError.textContent = 'Nome ou ally code errados.';
+      loginError.textContent = 'Nome ou password errados.';
       loginCode.select();
     }
   } catch {

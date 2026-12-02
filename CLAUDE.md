@@ -42,7 +42,7 @@ CI (`.github/workflows/deploy.yml`) runs validate + build on every PR and push; 
 - **UI only talks to `CountersApi` and `AuthApi`.** Never fetch the JSON files or check credentials
   elsewhere. The future backend is a new implementation of the same interfaces, swapped in at the
   `countersApi` / `authApi` exports.
-- **Login is a soft gate.** Members sign in with in-game name + ally code; members.json stores
+- **Login is a soft gate.** Members sign in with in-game name + password (for now, the ally code without dashes); members.json stores
   SHA-256("<playerId>:<allyCode>"), never ally codes. Everything under `public/` is downloadable and
   ally codes are public on swgoh.gg, so never put anything secret in the static data. Roles
   (leader/officer/member) are recorded for the future officer-only editing.
