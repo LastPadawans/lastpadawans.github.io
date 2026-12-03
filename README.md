@@ -105,5 +105,11 @@ To change where data or login comes from, implement the same interface and swap 
 
 ## Deploy
 
+Live at **https://lastpadawans.github.io/** (organization Pages site: repo
+`LastPadawans/lastpadawans.github.io`, served from the root, so `base: '/'` in `vite.config.ts`).
+The site URL must also be allowed in Supabase → **Authentication → URL Configuration** (Site URL
+and Redirect URLs), or Discord sign-in sends people back to the wrong address.
+
+
 Every push to `main` runs the tests, builds and deploys via `.github/workflows/deploy.yml`.
 One-time setup: repo **Settings → Pages → Source: GitHub Actions**.

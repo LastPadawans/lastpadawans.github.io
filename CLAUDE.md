@@ -12,8 +12,9 @@ counters live in a database table readable only by members. Leaders and officers
 
 ## Stack & commands
 
-Vite + TypeScript + SCSS, no framework. Hosted on GitHub Pages under `/LastPadawansCounters/`
-(see `vite.config.ts` `base`). Backend: Supabase project `bawvvsgdglhwfkjvnwup` (Discord login,
+Vite + TypeScript + SCSS, no framework. Hosted on GitHub Pages at the root of
+https://lastpadawans.github.io/ (repo `LastPadawans/lastpadawans.github.io`, `base: '/'` in
+`vite.config.ts`). If the URL changes, also update Supabase → Authentication → URL Configuration. Backend: Supabase project `bawvvsgdglhwfkjvnwup` (Discord login,
 Postgres, Edge Functions), managed with the Supabase CLI from `supabase/` (`npx supabase …`).
 
 ```bash

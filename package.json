@@ -14,7 +14,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bdps34/LastPadawansCounters.git"
+    "url": "git+https://github.com/LastPadawans/lastpadawans.github.io.git"
   },
   "devDependencies": {
     "sass": "^1.108.2",
