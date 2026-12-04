@@ -201,7 +201,7 @@ function offenseItem(team: OffenseInput, index: number, count: number, type: Cou
         ${text('o-minGear', 'Gear mínimo', team.minGear, { placeholder: 'ex.: R7' })}
       </div>
       ${check('o-untested', 'Por testar', team.untested)}
-      ${area('o-notes', 'Notas (escreve os omicrons por extenso: "Hera com omicron")', team.notes, 2)}
+      ${area('o-notes', 'Dicas (escreve os omicrons por extenso: "Hera com omicron")', team.notes, 2)}
     </li>`;
 }
 
