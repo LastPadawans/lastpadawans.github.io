@@ -1,6 +1,6 @@
-# LastPadawansCounters
+# The Last Padawans — TW Counters
 
-Mobile-first Territory Wars counters for the LastPadawans guild (Star Wars: Galaxy of Heroes).
+Mobile-first Territory Wars counters for The Last Padawans guild (Star Wars: Galaxy of Heroes).
 Static site (Vite + TypeScript + SCSS) on GitHub Pages, with a Supabase backend: Discord login, and
 the counters stored in a database that only guild members can read.
 
