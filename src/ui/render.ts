@@ -26,7 +26,7 @@ export function renderCounter({ counter, updatedAt, updatedBy, votes }: StoredCo
           ${avatar(defense, portraitOf)}
           <span class="card__heading">
             <span class="card__title">${escape(defense.leader)}</span>
-            ${defense.faction ? `<span class="card__subtitle">${escape(defense.faction)}</span>` : ''}
+            ${defense.factions?.length ? `<span class="card__subtitle">${defense.factions.map(escape).join(' · ')}</span>` : ''}
           </span>
           <svg class="card__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </summary>

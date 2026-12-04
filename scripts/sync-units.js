@@ -6,6 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// swgoh.gg categories that aren't factions.
+const NOT_FACTIONS = new Set(['Leader', 'Fleet Commander', 'Droid Destruction Raid', 'Capital Ship', 'Cargo Ship']);
+
 // curl rather than Node's fetch: swgoh.gg's Cloudflare rejects Node's fetch with 403.
 function fetchUnits(endpoint, kind) {
   const body = execFileSync(
@@ -14,7 +17,13 @@ function fetchUnits(endpoint, kind) {
       `https://swgoh.gg/api/${endpoint}/`],
     { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   );
-  return JSON.parse(body).map((u) => ({ base_id: u.base_id, name: u.name, kind, image: u.image }));
+  return JSON.parse(body).map((u) => ({
+    base_id: u.base_id,
+    name: u.name,
+    kind,
+    image: u.image,
+    factions: (u.categories ?? []).filter((c) => !NOT_FACTIONS.has(c)).sort(),
+  }));
 }
 
 const units = [...fetchUnits('characters', 'character'), ...fetchUnits('ships', 'ship')];
@@ -24,10 +33,12 @@ for (const u of units) {
 }
 
 const sql = (text) => `'${text.replaceAll("'", "''")}'`;
+const sqlArray = (items) => `array[${items.map(sql).join(', ')}]::text[]`;
 const statement = `
-insert into public.units (base_id, name, kind, image) values
-${units.map((u) => `(${sql(u.base_id)}, ${sql(u.name)}, ${sql(u.kind)}, ${sql(u.image)})`).join(',\n')}
-on conflict (base_id) do update set name = excluded.name, kind = excluded.kind, image = excluded.image;
+insert into public.units (base_id, name, kind, image, factions) values
+${units.map((u) => `(${sql(u.base_id)}, ${sql(u.name)}, ${sql(u.kind)}, ${sql(u.image)}, ${sqlArray(u.factions)})`).join(',\n')}
+on conflict (base_id) do update
+  set name = excluded.name, kind = excluded.kind, image = excluded.image, factions = excluded.factions;
 `;
 
 // Run the project's Supabase CLI with node directly (no shell), from a temporary SQL file.

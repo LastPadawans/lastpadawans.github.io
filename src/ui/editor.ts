@@ -155,7 +155,6 @@ function fields(input: CounterInput): string {
         </select>
       </label>
       ${comboboxField('leader', 'Líder', input.leader, UNIT_KIND[input.type])}
-      ${text('faction', 'Fação ou subtítulo', input.faction, { placeholder: 'ex.: Galactic Legend' })}
       ${area('members', 'Membros (um por linha)', input.members, 3)}
       ${text('tags', 'Siglas e tags de pesquisa (separadas por vírgulas)', input.tags, { placeholder: 'ex.: slkr, first-order' })}
       ${check('galacticLegend', 'Galactic Legend (aparece no filtro GLs)', input.galacticLegend)}
@@ -239,7 +238,6 @@ function readInput(form: HTMLFormElement): CounterInput {
   return {
     type: value(form, 'type') as CounterType,
     leader: value(form, 'leader'),
-    faction: value(form, 'faction'),
     members: value(form, 'members'),
     tags: value(form, 'tags'),
     galacticLegend: checked(form, 'galacticLegend'),

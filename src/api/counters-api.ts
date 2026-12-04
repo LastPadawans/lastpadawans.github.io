@@ -63,7 +63,7 @@ class SupabaseCountersApi implements CountersApi {
 
   getUnits(): Promise<Unit[]> {
     this.units ??= (async () => {
-      const { data, error } = await supabase.from('units').select('name, kind, image').order('name');
+      const { data, error } = await supabase.from('units').select('name, kind, image, factions').order('name');
       if (error) throw error;
       return data as Unit[];
     })();
@@ -183,9 +183,14 @@ function matches(counter: Counter, query: CounterQuery): boolean {
   const words = normalize(query.text ?? '').split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const haystack = normalize(
-    [counter.defense, ...counter.offense]
-      .flatMap((team) => [team.leader, team.faction ?? '', ...(team.members ?? []), ...(team.tags ?? [])])
-      .join(' '),
+    [
+      ...(counter.defense.factions ?? []),
+      ...[counter.defense, ...counter.offense].flatMap((team) => [
+        team.leader,
+        ...(team.members ?? []),
+        ...(team.tags ?? []),
+      ]),
+    ].join(' '),
   );
   return words.every((word) => haystack.includes(word));
 }

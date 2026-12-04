@@ -2,12 +2,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Counter, Unit } from '../api/types.ts';
-import { buildCounter, emptyInput, emptyOffense, GL_TAG, slug, toInput } from './counter-form.ts';
+import { buildCounter, emptyInput, emptyOffense, GL_TAG, slug, toInput, unitFactions } from './counter-form.ts';
 
 const UNITS: Unit[] = [
-  { name: 'Supreme Leader Kylo Ren', kind: 'character', image: 'https://img/slkr.png' },
-  { name: 'Jedi Master Kenobi', kind: 'character', image: 'https://img/jmk.png' },
-  { name: 'Padmé Amidala', kind: 'character', image: 'https://img/padme.png' },
+  { name: 'Supreme Leader Kylo Ren', kind: 'character', image: 'https://img/slkr.png', factions: ['First Order', 'Galactic Legend'] },
+  { name: 'Jedi Master Kenobi', kind: 'character', image: 'https://img/jmk.png', factions: ['Galactic Legend', 'Jedi'] },
+  { name: 'Padmé Amidala', kind: 'character', image: 'https://img/padme.png', factions: ['Galactic Republic'] },
+  { name: 'Executor', kind: 'ship', image: 'https://img/executor.png', factions: ['Empire'] },
 ];
 
 const SLKR: Counter = {
@@ -15,7 +16,7 @@ const SLKR: Counter = {
   type: 'squad',
   defense: {
     leader: 'Supreme Leader Kylo Ren',
-    faction: 'Galactic Legend',
+    factions: ['First Order', 'Galactic Legend'],
     members: ['General Hux', 'Kylo Ren (Unmasked)'],
     tags: ['slkr', GL_TAG],
   },
@@ -42,7 +43,7 @@ test('a new team gets a slug id and the official names', () => {
   assert.deepEqual({ ...result.counter, offense: [offense] }, {
     id: 'padme-amidala',
     type: 'squad',
-    defense: { leader: 'Padmé Amidala', tags: ['galactic-republic', 'padme'] },
+    defense: { leader: 'Padmé Amidala', factions: ['Galactic Republic'], tags: ['galactic-republic', 'padme'] },
     offense: [{ leader: 'Jedi Master Kenobi' }],
   });
 });
@@ -99,6 +100,33 @@ test('offense ids survive reordering, and new teams get a fresh unique id', () =
   assert.deepEqual(ids.slice(0, 2), ['aaaaaa0002', 'aaaaaa0001']);
   assert.match(ids[2], /^[a-z0-9]{10}$/);
   assert.equal(new Set(ids).size, 3);
+});
+
+test('factions come from the enemy leader automatically', () => {
+  const input = { ...emptyInput(), leader: 'Jedi Master Kenobi' };
+  input.offense[0].leader = 'Padmé Amidala';
+  const result = buildCounter(input, { units: UNITS, existingIds: [] });
+  assert.ok('counter' in result);
+  assert.deepEqual(result.counter.defense.factions, ['Galactic Legend', 'Jedi']);
+});
+
+test('changing the leader replaces the factions; unknown leaders keep them only if unchanged', () => {
+  const changed = buildCounter({ ...toInput(SLKR), leader: 'Padmé Amidala' }, { original: SLKR, units: UNITS, existingIds: [] });
+  assert.ok('counter' in changed);
+  assert.deepEqual(changed.counter.defense.factions, ['Galactic Republic']);
+
+  const homebrew = { ...SLKR, defense: { ...SLKR.defense, leader: 'Homebrew Boss', factions: ['Custom'] } };
+  const kept = buildCounter(toInput(homebrew), { original: homebrew, units: UNITS, existingIds: [] });
+  assert.ok('counter' in kept);
+  assert.deepEqual(kept.counter.defense.factions, ['Custom']);
+
+  const renamed = buildCounter({ ...toInput(homebrew), leader: 'Other Boss' }, { original: homebrew, units: UNITS, existingIds: [] });
+  assert.ok('counter' in renamed && !('factions' in renamed.counter.defense));
+});
+
+test('unitFactions looks the leader up by name', () => {
+  assert.deepEqual(unitFactions(UNITS, 'supreme leader kylo ren'), ['First Order', 'Galactic Legend']);
+  assert.deepEqual(unitFactions(UNITS, 'Unknown'), []);
 });
 
 test('slug', () => {

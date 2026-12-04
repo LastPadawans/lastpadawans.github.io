@@ -88,6 +88,9 @@ user's go-ahead.
 - User-facing text is **European Portuguese (pt-PT)**; code, comments and docs are in English.
   Exception, on purpose: the loading quotes are Star Wars lines in English (`lang="en"`).
 - Character and faction names use the official in-game English names (exactly as on swgoh.gg).
+  Factions = swgoh.gg categories minus non-factions (Leader, Fleet Commander, Capital/Cargo Ship,
+  Droid Destruction Raid), stored per unit by `npm run units`. A defense's `factions` are automatic
+  (`factionsFor` in counter-form.ts: the leader's; an unknown leader keeps the old ones if unchanged).
   **Portraits are never stored in counters**: `render.ts` looks each leader up in `units` by
   normalized name (swgoh.gg CDN URLs); the editor rewrites names to the official spelling. swgoh.gg's Cloudflare blocks
   Node's `fetch` — use curl for its API.

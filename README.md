@@ -19,6 +19,10 @@ npm run build     # type-check + production build into dist/
 
 Officers (Discord roles **Officer** and **Lider**) edit counters in the site: each card has an
 **Editar** button and a "Editado por … em …" line, and **+ Nova equipa inimiga** adds a team.
+**Factions** are automatic: on every save the enemy team gets its leader's factions (swgoh.gg
+categories, stored per unit in `units.factions` by `npm run units`). They aren't in the form.
+Searching for a faction name finds every team with it.
+
 Leader names come from a list of official swgoh.gg names (the `units` table, refreshed with
 `npm run units`). Portraits aren't stored in counters: each card looks up its leaders in `units`
 by name, so `npm run units` updates every portrait at once. A name that isn't a known unit shows
@@ -47,7 +51,7 @@ The database validates every row against a JSON Schema (`public.counter_schema()
   "type": "squad",                   // "squad" | "fleet"
   "defense": {
     "leader": "Supreme Leader Kylo Ren",
-    "faction": "First Order",        // shown under the name
+    "factions": ["First Order", "Galactic Legend"],  // automatic: the leader's factions; shown under the name
     "members": ["General Hux", "..."],
     "tags": ["slkr", "galactic-legend", "first-order"]  // searchable; acronyms welcome
   },

@@ -6,11 +6,14 @@ export type Difficulty = 'easy' | 'medium' | 'hard';
 
 export interface Team {
   leader: string;
-  /** Short display line under the leader, e.g. "Hutt Cartel". */
-  faction?: string;
   members?: string[];
   /** Lowercase kebab-case search tags: factions, roles, acronyms (e.g. "jmk"). */
   tags?: string[];
+}
+
+export interface DefenseTeam extends Team {
+  /** Factions from the units' faction list (e.g. "First Order"); shown under the leader, searchable. */
+  factions?: string[];
 }
 
 export interface OffenseTeam extends Team {
@@ -29,7 +32,7 @@ export interface OffenseTeam extends Team {
 export interface Counter {
   id: string;
   type: CounterType;
-  defense: Team;
+  defense: DefenseTeam;
   /** General tips for attacking this defense (kill order, datacrons to check). */
   notes?: string;
   offense: OffenseTeam[];
@@ -56,11 +59,12 @@ export interface Member {
   role: MemberRole;
 }
 
-/** An official character or ship name with its portrait, from swgoh.gg. */
+/** An official character or ship name with its portrait and factions, from swgoh.gg. */
 export interface Unit {
   name: string;
   kind: 'character' | 'ship';
   image: string;
+  factions: string[];
 }
 
 /** A counter as stored, with who last changed it. `updatedAt` is also its version for saving. */

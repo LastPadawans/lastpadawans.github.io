@@ -20,7 +20,6 @@ export interface OffenseInput {
 export interface CounterInput {
   type: CounterType;
   leader: string;
-  faction: string;
   members: string;
   tags: string;
   galacticLegend: boolean;
@@ -44,7 +43,6 @@ export function toInput(counter: Counter): CounterInput {
   return {
     type: counter.type,
     leader: counter.defense.leader,
-    faction: counter.defense.faction ?? '',
     members: lines(counter.defense.members),
     tags: tags.filter((tag) => tag !== GL_TAG).join(', '),
     galacticLegend: tags.includes(GL_TAG),
@@ -71,7 +69,6 @@ export function emptyInput(): CounterInput {
   return {
     type: 'squad',
     leader: '',
-    faction: '',
     members: '',
     tags: '',
     galacticLegend: false,
@@ -117,7 +114,7 @@ export function buildCounter(input: CounterInput, { original, units, existingIds
     type: input.type,
     defense: compact({
       leader: defenseLeader,
-      faction: input.faction.trim(),
+      factions: factionsFor(defenseLeader, units, original),
       members: split(input.members),
       tags,
     }) as Counter['defense'],
@@ -137,6 +134,22 @@ export function buildCounter(input: CounterInput, { original, units, existingIds
     ...compact({ avoid: split(input.avoid) }),
   };
   return { counter };
+}
+
+/** The factions of the unit with this name, if it is a known unit. */
+export function unitFactions(units: Unit[], name: string): string[] {
+  const key = normalize(name.trim());
+  return units.find((u) => normalize(u.name) === key)?.factions ?? [];
+}
+
+/**
+ * A defense's factions are automatic: its leader's factions. A leader that isn't a known unit keeps
+ * the factions the team already had, as long as the leader didn't change.
+ */
+export function factionsFor(leader: string, units: Unit[], original?: Counter): string[] | undefined {
+  const factions = unitFactions(units, leader);
+  if (factions.length) return factions;
+  return original?.defense.leader === leader ? original.defense.factions : undefined;
 }
 
 /** A short random id (10 lowercase hex chars) not already used in this counter. */
