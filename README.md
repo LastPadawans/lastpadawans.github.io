@@ -15,6 +15,13 @@ npm run backup    # save all counters to backups/ (git-ignored; needs the linked
 npm run build     # type-check + production build into dist/
 ```
 
+## Melhor uso de equipa
+
+The second tab (`#uso`) answers "where should I use this team?": type one of your teams (leader,
+member, or the leader's acronym such as `jmk`) to list every enemy team it counters, best first
+(vote balance 🏆 − 🪦, then easier, then tested), plus the enemy teams whose "Não usar" list
+mentions it. "Ver equipa" opens that enemy team's full card in the Counters tab.
+
 ## Editing counters
 
 Officers (Discord roles **Officer** and **Lider**) edit counters in the site: each card has an

@@ -38,28 +38,57 @@
     </main>
 
     <main id="app" class="app-main" hidden>
-      <label class="visually-hidden" for="search">Pesquisar</label>
-      <input
-        id="search"
-        class="input"
-        type="search"
-        placeholder="Pesquisar equipa, personagem ou sigla..."
-        autocomplete="off"
-        enterkeyhint="search"
-      />
-
-      <div class="filters" role="group" aria-label="Filtrar equipas">
-        <button type="button" class="filters__btn" data-filter="all" aria-pressed="true">Todas</button>
-        <button type="button" class="filters__btn" data-filter="gl" aria-pressed="false">Galactic Legends</button>
-        <button type="button" class="filters__btn" data-filter="other" aria-pressed="false">Outras</button>
-        <button type="button" class="filters__btn" data-filter="fleet" aria-pressed="false">Frotas</button>
+      <div class="tabs" role="tablist" aria-label="Modo de consulta">
+        <button type="button" class="tabs__btn" role="tab" id="tab-counters" aria-controls="view-counters" aria-selected="true">
+          Counters
+        </button>
+        <button type="button" class="tabs__btn" role="tab" id="tab-uses" aria-controls="view-uses" aria-selected="false" tabindex="-1">
+          Melhor uso de equipa
+        </button>
       </div>
 
-      <div class="toolbar">
-        <p id="status" class="status" role="status" aria-live="polite"></p>
-        <button id="new-counter" type="button" class="button button--secondary button--small" hidden>+ Nova equipa inimiga</button>
-      </div>
-      <ul id="results" class="results"></ul>
+      <section id="view-counters" class="view" role="tabpanel" aria-labelledby="tab-counters">
+        <label class="visually-hidden" for="search">Pesquisar</label>
+        <input
+          id="search"
+          class="input"
+          type="search"
+          placeholder="Pesquisar equipa, personagem ou sigla..."
+          autocomplete="off"
+          enterkeyhint="search"
+        />
+
+        <div class="filters" role="group" aria-label="Filtrar equipas">
+          <button type="button" class="filters__btn" data-filter="all" aria-pressed="true">Todas</button>
+          <button type="button" class="filters__btn" data-filter="gl" aria-pressed="false">Galactic Legends</button>
+          <button type="button" class="filters__btn" data-filter="other" aria-pressed="false">Outras</button>
+          <button type="button" class="filters__btn" data-filter="fleet" aria-pressed="false">Frotas</button>
+        </div>
+
+        <div class="toolbar">
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+          <button id="new-counter" type="button" class="button button--secondary button--small" hidden>+ Nova equipa inimiga</button>
+        </div>
+        <ul id="results" class="results"></ul>
+      </section>
+
+      <section id="view-uses" class="view" role="tabpanel" aria-labelledby="tab-uses" hidden>
+        <p class="view__intro">
+          Escreve uma equipa tua (líder, membro ou sigla) para veres contra que equipas inimigas a podes usar,
+          das que funcionam melhor para as que funcionam pior.
+        </p>
+        <label class="visually-hidden" for="uses-search">A tua equipa</label>
+        <input
+          id="uses-search"
+          class="input"
+          type="search"
+          placeholder="A tua equipa: ex.: JMK, Hera, Bossk..."
+          autocomplete="off"
+          enterkeyhint="search"
+        />
+        <p id="uses-status" class="status" role="status" aria-live="polite"></p>
+        <ul id="uses-results" class="results"></ul>
+      </section>
     </main>
 
     <footer class="app-footer" id="footer"></footer>

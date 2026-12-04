@@ -5,7 +5,7 @@ import { normalize } from './api/text';
 import type { CounterQuery, Member, StoredCounter, Vote } from './api/types';
 import { openEditor } from './ui/editor';
 import { renderLoading } from './ui/loading';
-import { renderCounter, renderVotes } from './ui/render';
+import { renderAvoidHit, renderCounter, renderUse, renderVotes } from './ui/render';
 
 /** The "Galactic Legends" tab: enemy teams whose leader is a GL (factions come from the leader). */
 const GL_FACTION = 'Galactic Legend';
@@ -34,9 +34,14 @@ const status = $('#status');
 const results = $<HTMLUListElement>('#results');
 const footer = $('#footer');
 const newCounterButton = $<HTMLButtonElement>('#new-counter');
+const tabs = document.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+const usesSearch = $<HTMLInputElement>('#uses-search');
+const usesStatus = $('#uses-status');
+const usesResults = $<HTMLUListElement>('#uses-results');
 
 let activeFilter = 'all';
 let latestRequest = 0;
+let latestUsesRequest = 0;
 /** Whether counters have loaded once; until then the list shows a loading quote. */
 let countersLoaded = false;
 /** Leaders and officers see edit controls; the database enforces the same rule. */
@@ -95,6 +100,7 @@ function showApp(member: Member): void {
   session.hidden = false;
   canEdit = member.role === 'leader' || member.role === 'officer';
   newCounterButton.hidden = !canEdit;
+  if (location.hash === TAB_HASH.uses) selectTab('uses');
   appView.hidden = false;
   refresh();
   countersApi
@@ -197,7 +203,7 @@ newCounterButton.addEventListener('click', () => edit());
 // ───────────── Feedback votes ─────────────
 
 /** One vote per member per offense team: pressing your current vote again removes it. */
-async function castVote(button: HTMLButtonElement): Promise<void> {
+async function castVote(button: HTMLButtonElement, statusLine: HTMLElement): Promise<void> {
   const block = button.closest<HTMLElement>('.vote')!;
   const { counter, offense } = block.dataset as { counter: string; offense: string };
   const vote = Number(button.dataset.vote) as Vote;
@@ -208,14 +214,99 @@ async function castVote(button: HTMLButtonElement): Promise<void> {
     block.outerHTML = renderVotes(counter, offense, tally);
   } catch {
     block.querySelectorAll('button').forEach((b) => (b.disabled = false));
-    status.textContent = 'Não foi possível registar o voto. Verifica a ligação e tenta novamente.';
+    statusLine.textContent = 'Não foi possível registar o voto. Verifica a ligação e tenta novamente.';
   }
 }
 results.addEventListener('click', (event) => {
   const voteButton = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-vote]');
-  if (voteButton) return void castVote(voteButton);
+  if (voteButton) return void castVote(voteButton, status);
   const id = (event.target as HTMLElement).closest<HTMLElement>('[data-edit]')?.dataset.edit;
   if (id && listed.has(id)) edit(listed.get(id));
+});
+
+// ───────────── Tabs: Counters / Melhor uso de equipa ─────────────
+
+type Tab = 'counters' | 'uses';
+const TAB_HASH: Record<Tab, string> = { counters: '', uses: '#uso' };
+
+/** Shows a tab (ARIA tabs pattern) and refreshes it, so votes cast in the other one show up. */
+function selectTab(tab: Tab, focus = false): void {
+  for (const button of tabs) {
+    const selected = button.id === `tab-${tab}`;
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    $(`#${button.getAttribute('aria-controls')}`).hidden = !selected;
+    if (selected && focus) button.focus();
+  }
+  history.replaceState(history.state, '', `${location.pathname}${location.search}${TAB_HASH[tab]}`);
+  if (tab === 'uses') refreshUses();
+  else if (countersLoaded) refresh();
+}
+
+const tabOf = (button: HTMLButtonElement) => button.id.replace('tab-', '') as Tab;
+for (const button of tabs) {
+  button.addEventListener('click', () => selectTab(tabOf(button)));
+  button.addEventListener('keydown', (event) => {
+    const list = [...tabs];
+    const at = list.indexOf(button);
+    const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: list.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectTab(tabOf(list[(next + list.length) % list.length]), true);
+  });
+}
+
+// ───────────── Melhor uso de equipa ─────────────
+
+async function refreshUses(): Promise<void> {
+  const request = ++latestUsesRequest;
+  if (!usesSearch.value.trim()) {
+    usesResults.innerHTML = '';
+    usesStatus.textContent = '';
+    return;
+  }
+  try {
+    const [{ uses, avoid }, portraitOf] = await Promise.all([countersApi.findUses(usesSearch.value), loadPortraits()]);
+    if (request !== latestUsesRequest) return; // a newer search already ran
+    usesResults.innerHTML =
+      uses.map((use) => renderUse(use, portraitOf)).join('') +
+      (avoid.length
+        ? `<li><h3 class="card__section-title card__section-title--avoid">Não usar contra</h3></li>` +
+          avoid.map((hit) => renderAvoidHit(hit, portraitOf)).join('')
+        : '');
+    usesStatus.textContent = !uses.length
+      ? 'Esta equipa ainda não aparece como counter. Experimenta outro nome ou sigla.'
+      : uses.length === 1
+        ? 'Funciona contra 1 equipa inimiga'
+        : `Funciona contra ${uses.length} equipas inimigas (as melhores primeiro)`;
+  } catch {
+    if (request !== latestUsesRequest) return;
+    usesResults.innerHTML = '';
+    usesStatus.textContent = 'Não foi possível carregar os counters. Verifica a ligação e tenta novamente.';
+  }
+}
+
+usesSearch.addEventListener('input', refreshUses);
+
+/** "Ver equipa": the enemy team's full card in the Counters tab. */
+async function openCounter(id: string): Promise<void> {
+  const [entry] = (await countersApi.searchCounters({})).filter((e) => e.counter.id === id);
+  if (!entry) return;
+  activeFilter = 'all';
+  filterButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === 'all')));
+  search.value = entry.counter.defense.leader;
+  selectTab('counters');
+  await refresh();
+  results.querySelector('details')?.setAttribute('open', '');
+  results.querySelector('summary')?.focus();
+}
+
+usesResults.addEventListener('click', (event) => {
+  const target = event.target as HTMLElement;
+  const voteButton = target.closest<HTMLButtonElement>('[data-vote]');
+  if (voteButton) return void castVote(voteButton, usesStatus);
+  const open = target.closest<HTMLElement>('[data-open-counter]')?.dataset.openCounter;
+  if (open) openCounter(open);
 });
 
 for (const button of filterButtons) {

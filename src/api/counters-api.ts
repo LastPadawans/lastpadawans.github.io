@@ -1,6 +1,6 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import { matches } from './search';
+import { findAvoids, findUses, matches, type AvoidHit, type CounterUse } from './search';
 import { addVote, applyVote, NO_VOTES } from './votes';
 import type { Counter, CounterQuery, StoredCounter, Unit, Vote, VoteTally } from './types';
 
@@ -19,6 +19,11 @@ export class CounterWriteError extends Error {
  */
 export interface CountersApi {
   searchCounters(query: CounterQuery): Promise<StoredCounter[]>;
+  /**
+   * "Melhor uso de equipa": where a team (leader, member or acronym) is a counter, best first, and
+   * the enemy teams whose "Não usar" list mentions it.
+   */
+  findUses(team: string): Promise<{ uses: CounterUse[]; avoid: AvoidHit[] }>;
   /** ISO date (YYYY-MM-DD) the data was last updated. */
   getLastUpdated(): Promise<string>;
   /** Official character and ship names with portraits, sorted by name. */
@@ -55,6 +60,11 @@ class SupabaseCountersApi implements CountersApi {
   async searchCounters(query: CounterQuery): Promise<StoredCounter[]> {
     const { counters } = await this.load();
     return counters.filter((entry) => matches(entry.counter, query));
+  }
+
+  async findUses(team: string): Promise<{ uses: CounterUse[]; avoid: AvoidHit[] }> {
+    const { counters } = await this.load();
+    return { uses: findUses(counters, team), avoid: findAvoids(counters, team) };
   }
 
   async getLastUpdated(): Promise<string> {

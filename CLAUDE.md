@@ -56,7 +56,10 @@ user's go-ahead.
 - `src/ui/multiselect.ts` — member picker (chips; suggests units, accepts free text; max 4 via
   `MAX_MEMBERS`, enforced in the UI only so legacy teams with more still save).
 - `src/api/search.ts` — search matching (unit-tested): text matches only the enemy team's leader,
-  members, tags and factions — never the counters or notes (the guild asked for this).
+  members, tags and factions — never the counters or notes (the guild asked for this). Also the
+  reverse lookup for the "Melhor uso de equipa" tab: `findUses` (counters led by / containing a
+  team, ranked by `compareUses`) and `findAvoids` ("Não usar" entries, whole words). Acronyms are
+  enemy-team tags owned by a single leader, and only match as the whole query.
 - `src/ui/html.ts` — `escape` for every value put into HTML.
 - `src/ui/loading.ts` — loading state: igniting lightsaber + random Star Wars quote (start-up,
   Discord redirect, first counters load).

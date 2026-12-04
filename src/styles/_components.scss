@@ -881,3 +881,79 @@
     font-style: italic;
   }
 }
+
+// ───────────── Tabs: Counters / Melhor uso de equipa ─────────────
+
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+
+  &__btn {
+    flex: 1;
+    min-height: var(--tap-target);
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--color-text-muted);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &[aria-selected='true'] {
+      border-bottom-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+  }
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  &__intro {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+  }
+}
+
+// One place to use the searched team: the enemy team, then the matching counter.
+.use {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+
+  &__enemy {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  &__against {
+    color: var(--color-accent);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  &__open {
+    flex: none;
+    margin-left: auto;
+    font-size: 0.875rem;
+  }
+
+  &--avoid {
+    border-color: color-mix(in srgb, var(--color-hard) 45%, transparent);
+  }
+
+  &__avoid {
+    font-size: 0.875rem;
+  }
+}

@@ -1,3 +1,4 @@
+import type { AvoidHit, CounterUse } from '../api/search';
 import type { Difficulty, OffenseTeam, StoredCounter, Team, Vote, VoteTally } from '../api/types';
 import { NO_VOTES } from '../api/votes';
 import { escape } from './html';
@@ -42,6 +43,42 @@ export function renderCounter({ counter, updatedAt, updatedBy, votes }: StoredCo
         </div>
       </details>
     </li>`;
+}
+
+/**
+ * "Melhor uso de equipa": the enemy team ("Contra: …") with the counter that uses the searched team.
+ * "Ver equipa" switches back to the Counters tab with that enemy team searched.
+ */
+export function renderUse({ entry, team }: CounterUse, portraitOf: RenderOptions['portraitOf']): string {
+  const { counter, votes } = entry;
+  return `
+    <li class="use">
+      ${useEnemy(counter.defense, counter.id, portraitOf)}
+      ${counter.notes ? `<p class="card__notes">${label('Dicas')}${escape(counter.notes)}</p>` : ''}
+      <ol class="offense-list">${renderOffense(team, portraitOf, renderVotes(counter.id, team.id, votes[team.id]))}</ol>
+    </li>`;
+}
+
+/** An enemy team whose "Não usar" list mentions the searched team. */
+export function renderAvoidHit({ entry, text }: AvoidHit, portraitOf: RenderOptions['portraitOf']): string {
+  return `
+    <li class="use use--avoid">
+      ${useEnemy(entry.counter.defense, entry.counter.id, portraitOf)}
+      <p class="use__avoid">${label('Não usar')}${escape(text)}</p>
+    </li>`;
+}
+
+function useEnemy(defense: StoredCounter['counter']['defense'], id: string, portraitOf: RenderOptions['portraitOf']): string {
+  return `
+    <div class="use__enemy">
+      ${avatar(defense, portraitOf)}
+      <span class="card__heading">
+        <span class="use__against">Contra</span>
+        <span class="card__title">${escape(defense.leader)}</span>
+        ${defense.factions?.length ? `<span class="card__subtitle">${defense.factions.map(escape).join(' · ')}</span>` : ''}
+      </span>
+      <button type="button" class="link-button use__open" data-open-counter="${escape(id)}">Ver equipa</button>
+    </div>`;
 }
 
 function renderOffense(team: OffenseTeam, portraitOf: RenderOptions['portraitOf'], votes: string): string {
