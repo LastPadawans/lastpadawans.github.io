@@ -25,9 +25,12 @@ export function comboboxField(name: string, label: string, value: string, kind: 
     </div>`;
 }
 
-/** Switches every combobox under `root` to another unit list (squads use characters, fleets ships). */
+/**
+ * Switches every unit-backed field under `root` (leader comboboxes, member pickers) to another unit
+ * kind: squads use characters, fleets ships.
+ */
 export function setComboboxKind(root: ParentNode, kind: UnitKind): void {
-  root.querySelectorAll<HTMLElement>('.combo').forEach((combo) => (combo.dataset.kind = kind));
+  root.querySelectorAll<HTMLElement>('.combo, .multi').forEach((field) => (field.dataset.kind = kind));
 }
 
 /**

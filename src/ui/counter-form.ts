@@ -2,14 +2,12 @@
 import { normalize } from '../api/text.ts';
 import type { Counter, CounterType, Difficulty, OffenseTeam, Unit } from '../api/types.ts';
 
-export const GL_TAG = 'galactic-legend';
-
-/** Form fields as typed: lists are one item per line; tags are comma-separated. */
+/** Form fields as entered: members are picked (unit names or free text); "Não usar" is one per line; tags are comma-separated. */
 export interface OffenseInput {
   /** Kept through edits and reordering so votes stay attached; '' for a team not saved yet. */
   id: string;
   leader: string;
-  members: string;
+  members: string[];
   condition: string;
   difficulty: Difficulty | '';
   untested: boolean;
@@ -20,9 +18,8 @@ export interface OffenseInput {
 export interface CounterInput {
   type: CounterType;
   leader: string;
-  members: string;
+  members: string[];
   tags: string;
-  galacticLegend: boolean;
   notes: string;
   offense: OffenseInput[];
   avoid: string;
@@ -43,14 +40,13 @@ export function toInput(counter: Counter): CounterInput {
   return {
     type: counter.type,
     leader: counter.defense.leader,
-    members: lines(counter.defense.members),
-    tags: tags.filter((tag) => tag !== GL_TAG).join(', '),
-    galacticLegend: tags.includes(GL_TAG),
+    members: counter.defense.members ?? [],
+    tags: tags.join(', '),
     notes: counter.notes ?? '',
     offense: counter.offense.map((team) => ({
       id: team.id,
       leader: team.leader,
-      members: lines(team.members),
+      members: team.members ?? [],
       condition: team.condition ?? '',
       difficulty: team.difficulty ?? '',
       untested: team.untested ?? false,
@@ -62,16 +58,15 @@ export function toInput(counter: Counter): CounterInput {
 }
 
 export function emptyOffense(): OffenseInput {
-  return { id: '', leader: '', members: '', condition: '', difficulty: '', untested: false, minGear: '', notes: '' };
+  return { id: '', leader: '', members: [], condition: '', difficulty: '', untested: false, minGear: '', notes: '' };
 }
 
 export function emptyInput(): CounterInput {
   return {
     type: 'squad',
     leader: '',
-    members: '',
+    members: [],
     tags: '',
-    galacticLegend: false,
     notes: '',
     offense: [emptyOffense()],
     avoid: '',
@@ -87,8 +82,10 @@ export function buildCounter(input: CounterInput, { original, units, existingIds
   const leaderName = input.leader.trim();
   if (!leaderName) return { error: 'Indica o líder da equipa inimiga.' };
   const offenseInputs = input.offense.filter(({ id: _id, ...fields }) =>
-    Object.values(fields).some((v) => v !== '' && v !== false),
+    Object.values(fields).some((v) => v !== '' && v !== false && !(Array.isArray(v) && v.length === 0)),
   );
+  /** Official spellings for known units, free text trimmed as typed; blanks and duplicates dropped. */
+  const members = (names: string[]) => [...new Set(names.map((n) => n.trim()).filter(Boolean).map(official))];
   if (!offenseInputs.length) return { error: 'Adiciona pelo menos um counter.' };
   if (offenseInputs.some((team) => !team.leader.trim())) return { error: 'Cada counter precisa de um líder.' };
 
@@ -99,15 +96,7 @@ export function buildCounter(input: CounterInput, { original, units, existingIds
     return { error: `Já existe uma equipa com o id «${id}». Edita essa equipa, ou muda o líder.` };
   }
 
-  const typedTags = split(input.tags, /,/).map(slug).filter(Boolean);
-  // Keep the GL tag where it was, so saving an unchanged team doesn't reorder its tags.
-  const glAt = original?.defense.tags?.indexOf(GL_TAG) ?? -1;
-  const withGl = !input.galacticLegend
-    ? typedTags
-    : glAt >= 0
-      ? [...typedTags.slice(0, glAt), GL_TAG, ...typedTags.slice(glAt)]
-      : [...typedTags, GL_TAG];
-  const tags = [...new Set(withGl)];
+  const tags = [...new Set(split(input.tags, /,/).map(slug).filter(Boolean))];
 
   const counter: Counter = {
     id,
@@ -115,7 +104,7 @@ export function buildCounter(input: CounterInput, { original, units, existingIds
     defense: compact({
       leader: defenseLeader,
       factions: factionsFor(defenseLeader, units, original),
-      members: split(input.members),
+      members: members(input.members),
       tags,
     }) as Counter['defense'],
     ...compact({ notes: input.notes.trim() }),
@@ -123,7 +112,7 @@ export function buildCounter(input: CounterInput, { original, units, existingIds
       return compact({
         id: team.id || newOffenseId(offenseInputs.map((t) => t.id)),
         leader: official(team.leader.trim()),
-        members: split(team.members),
+        members: members(team.members),
         difficulty: team.difficulty || undefined,
         condition: team.condition.trim(),
         untested: team.untested || undefined,

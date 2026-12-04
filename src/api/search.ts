@@ -7,14 +7,15 @@ import type { Counter, CounterQuery } from './types.ts';
 export function matches(counter: Counter, query: CounterQuery): boolean {
   const { defense } = counter;
   const defenseTags = defense.tags ?? [];
+  const factions = defense.factions ?? [];
   if (query.type && counter.type !== query.type) return false;
-  if (query.tags?.some((tag) => !defenseTags.includes(tag))) return false;
-  if (query.excludeTags?.some((tag) => defenseTags.includes(tag))) return false;
+  if (query.faction && !factions.includes(query.faction)) return false;
+  if (query.excludeFaction && factions.includes(query.excludeFaction)) return false;
 
   const words = normalize(query.text ?? '').split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const haystack = normalize(
-    [defense.leader, ...(defense.members ?? []), ...defenseTags, ...(defense.factions ?? [])].join(' '),
+    [defense.leader, ...(defense.members ?? []), ...defenseTags, ...factions].join(' '),
   );
   return words.every((word) => haystack.includes(word));
 }

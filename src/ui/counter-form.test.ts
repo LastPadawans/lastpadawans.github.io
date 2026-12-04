@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Counter, Unit } from '../api/types.ts';
-import { buildCounter, emptyInput, emptyOffense, GL_TAG, slug, toInput, unitFactions } from './counter-form.ts';
+import { buildCounter, emptyInput, emptyOffense, slug, toInput, unitFactions } from './counter-form.ts';
 
 const UNITS: Unit[] = [
   { name: 'Supreme Leader Kylo Ren', kind: 'character', image: 'https://img/slkr.png', factions: ['First Order', 'Galactic Legend'] },
@@ -18,7 +18,7 @@ const SLKR: Counter = {
     leader: 'Supreme Leader Kylo Ren',
     factions: ['First Order', 'Galactic Legend'],
     members: ['General Hux', 'Kylo Ren (Unmasked)'],
-    tags: ['slkr', GL_TAG],
+    tags: ['slkr', 'kylo'],
   },
   notes: 'Matar o Hux primeiro.',
   offense: [
@@ -55,11 +55,11 @@ test('refuses a new team whose id already exists', () => {
   assert.ok('error' in result && result.error.includes('supreme-leader-kylo-ren'));
 });
 
-test('the GL checkbox controls the galactic-legend tag', () => {
-  const input = { ...toInput(SLKR), galacticLegend: false };
+test('tags are slugged and de-duplicated', () => {
+  const input = { ...toInput(SLKR), tags: 'SLKR, Kylo,  kylo , First Order' };
   const result = buildCounter(input, { original: SLKR, units: UNITS, existingIds: [] });
   assert.ok('counter' in result);
-  assert.deepEqual(result.counter.defense.tags, ['slkr']);
+  assert.deepEqual(result.counter.defense.tags, ['slkr', 'kylo', 'first-order']);
 });
 
 test('ignores blank counter rows but requires a leader on filled ones', () => {
@@ -127,6 +127,24 @@ test('changing the leader replaces the factions; unknown leaders keep them only 
 test('unitFactions looks the leader up by name', () => {
   assert.deepEqual(unitFactions(UNITS, 'supreme leader kylo ren'), ['First Order', 'Galactic Legend']);
   assert.deepEqual(unitFactions(UNITS, 'Unknown'), []);
+});
+
+test('members: official names for units, free text kept, blanks and duplicates dropped', () => {
+  const input = toInput(SLKR);
+  input.members = ['padme amidala', 'Padmé Amidala', 'Mara Jade (omicron)', '  '];
+  input.offense[0].members = ['REFORÇO 1: Rogue One'];
+  const result = buildCounter(input, { original: SLKR, units: UNITS, existingIds: [] });
+  assert.ok('counter' in result);
+  assert.deepEqual(result.counter.defense.members, ['Padmé Amidala', 'Mara Jade (omicron)']);
+  assert.deepEqual(result.counter.offense[0].members, ['REFORÇO 1: Rogue One']);
+});
+
+test('a counter row with only an empty member list counts as blank', () => {
+  const input = toInput(SLKR);
+  input.offense.push(emptyOffense());
+  const result = buildCounter(input, { original: SLKR, units: UNITS, existingIds: [] });
+  assert.ok('counter' in result);
+  assert.equal(result.counter.offense.length, 2);
 });
 
 test('slug', () => {

@@ -53,6 +53,8 @@ user's go-ahead.
 - `src/ui/combobox.ts` — unit-name combobox for leader fields (typing filters; ▾ always shows the
   full list with portraits). Replaces `<datalist>`, which can only show matches of the typed text.
 - `src/api/votes.ts` — pure vote-tally arithmetic (unit-tested).
+- `src/ui/multiselect.ts` — member picker (chips; suggests units, accepts free text; max 4 via
+  `MAX_MEMBERS`, enforced in the UI only so legacy teams with more still save).
 - `src/api/search.ts` — search matching (unit-tested): text matches only the enemy team's leader,
   members, tags and factions — never the counters or notes (the guild asked for this).
 - `src/ui/html.ts` — `escape` for every value put into HTML.
@@ -80,7 +82,7 @@ user's go-ahead.
   backfills), plus `src/api/types.ts`. Run `npm test` and `npm run build`.
 - Counter `id`s are unique lowercase kebab-case. Tags are lowercase kebab-case and searchable
   (character acronyms like `slkr`, `jml` are encouraged).
-- The `galactic-legend` tag on a defense drives the GL / Others filter tabs.
+- The GL / Others filter tabs follow the automatic "Galactic Legend" faction (no tag or checkbox).
 - **Escape all data in rendered HTML** with `escape` from `src/ui/html.ts`: content is officer input.
 - **Offense teams have a stable `id`** (unique within the counter, DB-enforced); votes reference it.
   Never regenerate or reuse ids on save — the editor carries them through edits and reordering.

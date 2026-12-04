@@ -11,7 +11,7 @@ const SLKR: Counter = {
     leader: 'Supreme Leader Kylo Ren',
     factions: ['First Order', 'Galactic Legend'],
     members: ['General Hux', 'Kylo Ren (Unmasked)'],
-    tags: ['slkr', 'galactic-legend'],
+    tags: ['slkr', 'kylo'],
   },
   offense: [{ id: 'a1b2c3d4e5', leader: 'Jedi Master Luke Skywalker', members: ['Hermit Yoda'] }],
 };
@@ -46,6 +46,13 @@ test('ignores counters (and their members and notes)', () => {
   assert.deepEqual(find('luke'), []);
   assert.deepEqual(find('hermit yoda'), []);
   assert.deepEqual(find('funciona'), []);
+});
+
+test('faction filters drive the Galactic Legends / Outras tabs', () => {
+  const ids = (q: Parameters<typeof matches>[1]) => [SLKR, SEE].filter((c) => matches(c, q)).map((c) => c.id);
+  assert.deepEqual(ids({ faction: 'Galactic Legend' }), ['slkr']);
+  assert.deepEqual(ids({ excludeFaction: 'Galactic Legend' }), ['see']);
+  assert.deepEqual(ids({ faction: 'Galactic Legend', text: 'sith' }), []);
 });
 
 test('accents and case are ignored; empty text matches everything', () => {

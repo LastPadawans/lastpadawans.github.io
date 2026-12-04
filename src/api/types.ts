@@ -7,7 +7,7 @@ export type Difficulty = 'easy' | 'medium' | 'hard';
 export interface Team {
   leader: string;
   members?: string[];
-  /** Lowercase kebab-case search tags: factions, roles, acronyms (e.g. "jmk"). */
+  /** Lowercase kebab-case search tags: acronyms and nicknames (e.g. "jmk"). */
   tags?: string[];
 }
 
@@ -44,10 +44,10 @@ export interface CounterQuery {
   /** Free text; every word must match the enemy team's leader, a member, a tag or a faction. */
   text?: string;
   type?: CounterType;
-  /** Defense must have all of these tags. */
-  tags?: string[];
-  /** Defense must have none of these tags. */
-  excludeTags?: string[];
+  /** The enemy team must have this faction (e.g. "Galactic Legend"). */
+  faction?: string;
+  /** The enemy team must not have this faction. */
+  excludeFaction?: string;
 }
 
 export type MemberRole = 'leader' | 'officer' | 'member';

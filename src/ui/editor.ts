@@ -11,6 +11,7 @@ import {
 } from './counter-form';
 import { bindComboboxes, comboboxField, setComboboxKind, type UnitKind } from './combobox';
 import { escape } from './html';
+import { bindMultiselects, MAX_MEMBERS, multiselectField, readMultiselect } from './multiselect';
 
 export interface EditorOptions {
   /** The counter to edit; absent to create a new enemy team. */
@@ -72,6 +73,7 @@ export function openEditor({ entry, units, existingIds, api, onChange }: EditorO
   };
 
   bindComboboxes(form, units);
+  bindMultiselects(form, units);
   form.addEventListener('input', () => (dirty = true));
   form.addEventListener('change', (event) => {
     dirty = true;
@@ -155,9 +157,8 @@ function fields(input: CounterInput): string {
         </select>
       </label>
       ${comboboxField('leader', 'Líder', input.leader, UNIT_KIND[input.type])}
-      ${area('members', 'Membros (um por linha)', input.members, 3)}
-      ${text('tags', 'Siglas e tags de pesquisa (separadas por vírgulas)', input.tags, { placeholder: 'ex.: slkr, first-order' })}
-      ${check('galacticLegend', 'Galactic Legend (aparece no filtro GLs)', input.galacticLegend)}
+      ${multiselectField('members', `Membros (até ${MAX_MEMBERS})`, input.members, UNIT_KIND[input.type])}
+      ${text('tags', 'Siglas e alcunhas para a pesquisa (separadas por vírgulas)', input.tags, { placeholder: 'ex.: slkr, kylo' })}
     </fieldset>
 
     ${area('notes', 'Dicas para atacar (ordem de abate, datacrons…)', input.notes, 3)}
@@ -188,7 +189,7 @@ function offenseItem(team: OffenseInput, index: number, count: number, type: Cou
         <button type="button" class="icon-button icon-button--danger" data-action="remove" aria-label="Remover counter ${index + 1}">✕</button>
       </div>
       ${comboboxField('o-leader', 'Líder', team.leader, UNIT_KIND[type])}
-      ${area('o-members', 'Membros (um por linha)', team.members, 2)}
+      ${multiselectField('o-members', `Membros (até ${MAX_MEMBERS})`, team.members, UNIT_KIND[type])}
       ${text('o-condition', 'Quando (variante da defesa)', team.condition, { placeholder: 'ex.: sem CAT' })}
       <div class="editor__grid">
         <label class="field">
@@ -238,14 +239,13 @@ function readInput(form: HTMLFormElement): CounterInput {
   return {
     type: value(form, 'type') as CounterType,
     leader: value(form, 'leader'),
-    members: value(form, 'members'),
+    members: readMultiselect(form, 'members'),
     tags: value(form, 'tags'),
-    galacticLegend: checked(form, 'galacticLegend'),
     notes: value(form, 'notes'),
     offense: [...form.querySelectorAll<HTMLElement>('.editor__offense-item')].map((item) => ({
       id: value(item, 'o-id'),
       leader: value(item, 'o-leader'),
-      members: value(item, 'o-members'),
+      members: readMultiselect(item, 'o-members'),
       condition: value(item, 'o-condition'),
       difficulty: value(item, 'o-difficulty') as OffenseInput['difficulty'],
       untested: checked(item, 'o-untested'),

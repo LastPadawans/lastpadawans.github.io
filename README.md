@@ -25,6 +25,9 @@ The search box only looks at the enemy team itself — its leader's name, its me
 (acronyms such as `slkr`) and its factions — so "SLKR", "supreme" and "hux" all find the SLKR card,
 and a unit mentioned only as a counter doesn't pull in other cards.
 
+**Team members** (enemy team and each counter) are picked with a search box that suggests units
+with portraits and also accepts free text ("Mara Jade (omicron)"), up to 4 per team.
+
 Leader names come from a list of official swgoh.gg names (the `units` table, refreshed with
 `npm run units`). Portraits aren't stored in counters: each card looks up its leaders in `units`
 by name, so `npm run units` updates every portrait at once. A name that isn't a known unit shows
@@ -55,7 +58,7 @@ The database validates every row against a JSON Schema (`public.counter_schema()
     "leader": "Supreme Leader Kylo Ren",
     "factions": ["First Order", "Galactic Legend"],  // automatic: the leader's factions; shown under the name
     "members": ["General Hux", "..."],
-    "tags": ["slkr", "galactic-legend", "first-order"]  // searchable; acronyms welcome
+    "tags": ["slkr", "kylo"]         // searchable acronyms and nicknames
   },
   "notes": "Matar o Hux primeiro.",  // optional: tips for attacking this defense
   "offense": [
@@ -73,8 +76,8 @@ The database validates every row against a JSON Schema (`public.counter_schema()
 }
 ```
 
-Use the official in-game English names (as on swgoh.gg). The `galactic-legend` tag on the defense
-drives the **Galactic Legends / Outras** filter tabs. Teams are listed alphabetically by leader.
+Use the official in-game English names (as on swgoh.gg). The **Galactic Legends / Outras** filter
+tabs follow the "Galactic Legend" faction, which comes automatically from the enemy leader. Teams are listed alphabetically by leader.
 
 ## Members and login
 

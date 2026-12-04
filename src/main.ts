@@ -7,13 +7,14 @@ import { openEditor } from './ui/editor';
 import { renderLoading } from './ui/loading';
 import { renderCounter, renderVotes } from './ui/render';
 
-const GL_TAG = 'galactic-legend';
+/** The "Galactic Legends" tab: enemy teams whose leader is a GL (factions come from the leader). */
+const GL_FACTION = 'Galactic Legend';
 
 /** Filter tabs, expressed as API queries. */
 const FILTERS: Record<string, CounterQuery> = {
   all: {},
-  gl: { type: 'squad', tags: [GL_TAG] },
-  other: { type: 'squad', excludeTags: [GL_TAG] },
+  gl: { type: 'squad', faction: GL_FACTION },
+  other: { type: 'squad', excludeFaction: GL_FACTION },
   fleet: { type: 'fleet' },
 };
 
