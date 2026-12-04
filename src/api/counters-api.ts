@@ -1,6 +1,6 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import { normalize } from './text';
+import { matches } from './search';
 import { addVote, applyVote, NO_VOTES } from './votes';
 import type { Counter, CounterQuery, StoredCounter, Unit, Vote, VoteTally } from './types';
 
@@ -172,27 +172,6 @@ async function fetchSnapshot(): Promise<Snapshot> {
       .sort((a, b) => a.counter.defense.leader.localeCompare(b.counter.defense.leader)),
     updated: rows.reduce((latest, row) => (row.updated_at > latest ? row.updated_at : latest), '').slice(0, 10),
   };
-}
-
-function matches(counter: Counter, query: CounterQuery): boolean {
-  const defenseTags = counter.defense.tags ?? [];
-  if (query.type && counter.type !== query.type) return false;
-  if (query.tags?.some((tag) => !defenseTags.includes(tag))) return false;
-  if (query.excludeTags?.some((tag) => defenseTags.includes(tag))) return false;
-
-  const words = normalize(query.text ?? '').split(/\s+/).filter(Boolean);
-  if (!words.length) return true;
-  const haystack = normalize(
-    [
-      ...(counter.defense.factions ?? []),
-      ...[counter.defense, ...counter.offense].flatMap((team) => [
-        team.leader,
-        ...(team.members ?? []),
-        ...(team.tags ?? []),
-      ]),
-    ].join(' '),
-  );
-  return words.every((word) => haystack.includes(word));
 }
 
 export const countersApi: CountersApi = new SupabaseCountersApi();

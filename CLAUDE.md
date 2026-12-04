@@ -53,6 +53,8 @@ user's go-ahead.
 - `src/ui/combobox.ts` — unit-name combobox for leader fields (typing filters; ▾ always shows the
   full list with portraits). Replaces `<datalist>`, which can only show matches of the typed text.
 - `src/api/votes.ts` — pure vote-tally arithmetic (unit-tested).
+- `src/api/search.ts` — search matching (unit-tested): text matches only the enemy team's leader,
+  members, tags and factions — never the counters or notes (the guild asked for this).
 - `src/ui/html.ts` — `escape` for every value put into HTML.
 - `src/ui/loading.ts` — loading state: igniting lightsaber + random Star Wars quote (start-up,
   Discord redirect, first counters load).

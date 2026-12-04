@@ -21,7 +21,9 @@ Officers (Discord roles **Officer** and **Lider**) edit counters in the site: ea
 **Editar** button and a "Editado por … em …" line, and **+ Nova equipa inimiga** adds a team.
 **Factions** are automatic: on every save the enemy team gets its leader's factions (swgoh.gg
 categories, stored per unit in `units.factions` by `npm run units`). They aren't in the form.
-Searching for a faction name finds every team with it.
+The search box only looks at the enemy team itself — its leader's name, its members, its tags
+(acronyms such as `slkr`) and its factions — so "SLKR", "supreme" and "hux" all find the SLKR card,
+and a unit mentioned only as a counter doesn't pull in other cards.
 
 Leader names come from a list of official swgoh.gg names (the `units` table, refreshed with
 `npm run units`). Portraits aren't stored in counters: each card looks up its leaders in `units`

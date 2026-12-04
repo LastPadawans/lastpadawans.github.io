@@ -41,7 +41,7 @@ export interface Counter {
 }
 
 export interface CounterQuery {
-  /** Free text; every word must match a name or tag. */
+  /** Free text; every word must match the enemy team's leader, a member, a tag or a faction. */
   text?: string;
   type?: CounterType;
   /** Defense must have all of these tags. */
